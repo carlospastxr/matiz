@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Matiz · Sentir, pensar, actuar</title>
+  <meta name="description" content="Herramienta de apoyo basada en la terapia cognitivo-conductual para identificar lo que sientes, entender de dónde viene y encontrar otra forma de verlo.">
+
+  <!-- Colores de la barra del navegador en el móvil -->
+  <meta name="theme-color" content="#FBF6EE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#100E18" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+
+  <!-- Para poder instalarla como app en el móvil -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Matiz">
+
+  <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <!-- Cabecera: marca, navegación de escritorio y botón de ayuda -->
+  <header class="app-header">
+    <div class="app-header__inner">
+      <a class="brand" href="#/inicio" aria-label="Matiz, ir al inicio">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" style="isolation:isolate">
+          <circle cx="16" cy="11" r="8.5" fill="#FF7A66" style="mix-blend-mode:screen"/>
+          <circle cx="10.5" cy="20.5" r="8.5" fill="#8A8CFF" style="mix-blend-mode:screen"/>
+          <circle cx="21.5" cy="20.5" r="8.5" fill="#2CCB9F" style="mix-blend-mode:screen"/>
+        </svg>
+        <span class="brand__name">matiz</span>
+      </a>
+
+      <nav class="nav nav--top" aria-label="Principal">
+        <a href="#/inicio" data-nav="inicio">Inicio</a>
+        <a href="#/historial" data-nav="historial">Historial</a>
+        <a href="#/aprender" data-nav="aprender">Aprender</a>
+        <a href="#/ajustes" data-nav="ajustes">Privacidad</a>
+      </nav>
+
+      <a class="help-pill" href="#/ayuda" data-nav="ayuda">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>
+        <span>Ayuda ahora</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Aquí se dibuja cada pantalla -->
+  <main id="main" class="app-main" tabindex="-1">
+    <noscript>
+      <div class="card">Esta herramienta necesita JavaScript activado en el navegador para funcionar.</div>
+    </noscript>
+  </main>
+
+  <!-- Navegación inferior para el móvil -->
+  <nav class="nav nav--bottom" aria-label="Principal">
+    <a href="#/inicio" data-nav="inicio">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>Inicio</span>
+    </a>
+    <a href="#/historial" data-nav="historial">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Historial</span>
+    </a>
+    <a href="#/nuevo" class="nav__primary" data-nav="nuevo" aria-label="Nuevo registro">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </a>
+    <a href="#/aprender" data-nav="aprender">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z M12 6v13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>Aprender</span>
+    </a>
+    <a href="#/ajustes" data-nav="ajustes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.3 3 7.9 7 9 4-1.1 7-4.7 7-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>Privacidad</span>
+    </a>
+  </nav>
+
+  <!-- Avisos breves ("Registro guardado", etc.) que también leen los lectores de pantalla -->
+  <div class="toast-region" role="status" aria-live="polite"></div>
+
+  <!-- El orden importa: primero los datos y utilidades, al final la app -->
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/triangle.js"></script>
+  <script src="js/matices.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
