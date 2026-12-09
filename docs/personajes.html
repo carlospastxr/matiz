@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matiz · Hoja de personajes</title>
+<link rel="stylesheet" href="../css/styles.css">
+<style>
+  body { padding: 24px; }
+  .sheet { display: grid; gap: 18px; }
+  .row { display: grid; grid-template-columns: 90px repeat(4, minmax(0, 1fr)); gap: 8px; align-items: end; }
+  .row .mz { width: 100%; height: auto; }
+  .row b { font-family: var(--font-display); }
+  .night { background: #14111F; color: #F4EFE6; padding: 20px; border-radius: 24px; margin-top: 24px; }
+  .head { font-size: .8rem; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<h1>Hoja de personajes</h1>
+<p>Cada personaje a intensidad 0, 3, 6 y 10.</p>
+<div class="sheet" id="light"></div>
+<div class="night"><div class="sheet" id="night"></div></div>
+<script src="../js/matices.js"></script>
+<script>
+  const ids = ['enfado','tristeza','miedo','verguenza','rechazo','calma'];
+  const html = ids.map(id => `<div class="row"><b>${Matices.NAMES[id]}</b>${[0,3,6,10].map(i => Matices.char(id, { intensity: i, arms: i === 10 })).join('')}</div>`).join('');
+  document.getElementById('light').innerHTML = '<div class="row"><span></span><span class="head">0</span><span class="head">3</span><span class="head">6</span><span class="head">10</span></div>' + html;
+  document.getElementById('night').innerHTML = html;
+</script>
+</body>
+</html>
