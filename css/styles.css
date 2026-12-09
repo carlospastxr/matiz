@@ -1016,3 +1016,33 @@ body.is-flow { background: var(--bg); }
   .print-only { display: block !important; }
 }
 .print-only { display: none; }
+
+/* ===================== 14. Respaldo para navegadores antiguos =====================
+ * iOS anterior a 16.2 no entiende color-mix() ni las unidades svh. Aquí se dan
+ * colores equivalentes con un velo semitransparente sobre el color de la emoción.
+ * Los navegadores modernos ignoran este bloque. */
+:root { --veil-1: rgba(255, 255, 255, .7); --veil-2: rgba(255, 255, 255, .84); --veil-3: rgba(255, 255, 255, .9); }
+@media (prefers-color-scheme: dark) { :root { --veil-1: rgba(26, 23, 38, .7); --veil-2: rgba(26, 23, 38, .84); --veil-3: rgba(26, 23, 38, .9); } }
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .tag, .fam-btn[aria-selected="true"], .family-item, .side--after { background-color: var(--chip, var(--pensar)); background-image: linear-gradient(var(--veil-2), var(--veil-2)); }
+  .side--after { background-color: var(--actuar); }
+  .bubbles-panel { background-color: var(--chip); background-image: linear-gradient(var(--veil-3), var(--veil-3)); }
+  .bubble { background-color: var(--chip); background-image: linear-gradient(var(--veil-1), var(--veil-1)); }
+  .bubble[aria-pressed="true"] { background-image: none; box-shadow: 0 0 0 4px rgba(26, 22, 38, .15), 0 10px 22px -8px rgba(26, 22, 38, .45); }
+  .ribbon { background: linear-gradient(var(--veil-2), var(--veil-2)), linear-gradient(90deg, var(--from), var(--to)); }
+  .flow-aura { background: radial-gradient(60% 70% at 70% 0%, var(--v, var(--pensar)), transparent 70%); opacity: .28; }
+  .flow-nav { background: var(--surface); }
+  .qdeck::before, .qdeck::after { background: var(--pensar); }
+  .qdeck::before { opacity: .25; }
+  .qdeck::after { opacity: .12; }
+  .btn--danger { border-color: var(--danger); }
+  textarea:focus, input[type="text"]:focus { box-shadow: 0 0 0 5px rgba(138, 140, 255, .3); }
+  .evo__col:hover, .evo__col:focus-visible { background: rgba(127, 127, 127, .08); }
+  .emo-defs > div { border-top-color: var(--line-strong); }
+}
+@supports not (height: 100svh) {
+  .story-scroll__sticky { height: 100vh; }
+  .hero-x { min-height: 100vh; }
+  .story-scroll__art { width: min(64vw, 31vh, 470px); }
+  .display { font-size: clamp(3rem, 1.4rem + 8.6vw, 8.4rem); }
+}
