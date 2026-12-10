@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08070E">
+<title>Matiz · Laboratorio de animaciones</title>
+<!--
+  demo-animaciones.html — Página de PRUEBA, no es la app.
+
+  Seis efectos inspirados en React Bits (reactbits.dev), recreados sin React
+  con GSAP y WebGL, aplicados a pantallas de Matiz. Sirvió para elegirlos:
+  los seis están ya en la app (js/fx.js). GSAP se carga desde js/vendor.
+
+  Todo respeta «reducir movimiento»: con esa opción, los efectos se quedan
+  quietos o pasan sin animación.
+-->
+<script src="../js/vendor/gsap.min.js"></script>
+<script src="../js/vendor/SplitText.min.js"></script>
+<script src="../js/matices.js"></script>
+<style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url("../fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: "Figtree"; src: url("../fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+
+  :root {
+    color-scheme: dark;
+    --bg: #100E18; --surface: #1A1726; --field: #221E31; --line: #2C2740;
+    --ink: #F6F1E8; --ink-2: #D2CADF; --muted: #9D94AF;
+    --night: #08070E;
+    --sentir: #FF7A66; --pensar: #8A8CFF; --actuar: #2CCB9F;
+    --enfado: #FF6A4D; --calma: #2CCB9F;
+    --font: "Figtree", system-ui, -apple-system, sans-serif;
+    --display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+    --r: 28px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  h1, h2, h3 { font-family: var(--display); letter-spacing: -0.03em; line-height: 1.04; margin: 0; text-wrap: balance; }
+  .serif { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--pensar); outline-offset: 3px; border-radius: 12px; }
+
+  .wrap { max-width: 520px; margin: 0 auto; padding: 22px 16px 80px; }
+  .intro h1 { font-size: 2.3rem; font-weight: 800; margin: 8px 0 10px; }
+  .intro p { color: var(--ink-2); margin: 0 0 6px; }
+  .tag { display: inline-flex; gap: 8px; align-items: center; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--pensar); }
+
+  section.fx { margin-top: 46px; }
+  .fx-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 6px; }
+  .fx-num { font-family: var(--display); font-weight: 800; color: var(--muted); font-size: .95rem; }
+  .fx-head h2 { font-size: 1.5rem; font-weight: 750; }
+  .fx-src { font-size: .8rem; color: var(--muted); margin: 0 0 14px; }
+  .fx-note { font-size: .9rem; color: var(--ink-2); margin: 12px 4px 0; }
+  .fx-note b { color: var(--ink); }
+
+  .stage { position: relative; border-radius: var(--r); overflow: hidden; background: var(--night); isolation: isolate; }
+  .pill { appearance: none; border: 0; cursor: pointer; border-radius: 999px; padding: 12px 20px; font-weight: 750; background: var(--ink); color: #1A1626; display: inline-flex; gap: 8px; align-items: center; touch-action: manipulation; }
+  .pill.ghost { background: rgba(255,255,255,.08); color: var(--ink); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+  /* 1 · Aurora + texto que se enfoca */
+  .s1 { height: 560px; display: flex; flex-direction: column; justify-content: flex-end; padding: 26px 22px; }
+  .s1 canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .s1 .kicker { font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(246,241,232,.7); margin-bottom: 12px; }
+  .s1 h3 { font-size: 2.6rem; font-weight: 800; margin-bottom: 14px; }
+  .s1 p { color: rgba(246,241,232,.78); margin: 0 0 22px; max-width: 30ch; }
+  .s1 .row { display: flex; gap: 10px; }
+
+  /* 2 · Metaballs */
+  .s2 { height: 420px; touch-action: none; cursor: grab; }
+  .s2 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .s2 .lbl { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-family: var(--display); font-weight: 750; font-size: 1.05rem; color: #fff; pointer-events: none; text-shadow: 0 1px 10px rgba(0,0,0,.25); will-change: transform; }
+  .s2 .hint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: .8rem; color: rgba(246,241,232,.55); pointer-events: none; }
+
+  /* 3 · Medidor con líquido */
+  .s3 { background: var(--surface); padding: 22px 20px 24px; }
+  .s3-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .s3-top h3 { font-size: 1.25rem; }
+  .s3-top p { margin: 4px 0 0; color: var(--ink-2); font-size: .92rem; max-width: 22ch; }
+  .s3-num { font-family: var(--display); font-weight: 800; font-size: 3.4rem; line-height: .9; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+  .s3-num small { font-size: 1rem; color: var(--muted); font-weight: 700; letter-spacing: 0; }
+  .s3-mid { display: grid; grid-template-columns: 1fr 132px; gap: 14px; align-items: end; margin-top: 10px; }
+  .s3-char { display: grid; place-items: end center; height: 230px; }
+  .s3-char svg { width: 128px; height: auto; color: var(--ink); overflow: visible; }
+  .vessel { position: relative; height: 230px; touch-action: none; cursor: ns-resize; }
+  .vessel svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .s3 input[type=range] { width: 100%; margin: 18px 0 0; accent-color: var(--enfado); height: 28px; }
+  .s3-ends { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+
+  /* 4 · Antes → después */
+  .s4 { height: 520px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 26px 22px 22px; text-align: center; }
+  .s4 .aura { position: absolute; width: 380px; height: 380px; left: 50%; top: 44%; translate: -50% -50%; border-radius: 50%; filter: blur(40px); z-index: -1; opacity: .55; background: radial-gradient(closest-side, var(--a, #FF6A4D), transparent 70%); }
+  .s4 .who { font-size: .74rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(246,241,232,.65); }
+  .s4 .char { width: 170px; color: #F6F1E8; }
+  .s4 .char svg { width: 100%; height: auto; overflow: visible; }
+  .s4 .nums { display: flex; align-items: baseline; justify-content: center; gap: 14px; font-family: var(--display); font-weight: 800; }
+  .s4 .big { font-size: 3.6rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+  .s4 .cap { font-size: 1.05rem; color: rgba(246,241,232,.8); min-height: 1.6em; }
+
+  /* 5 · Pasos que fluyen */
+  .s5 { background: var(--surface); padding: 20px; min-height: 360px; display: flex; flex-direction: column; }
+  .bar { display: flex; gap: 6px; margin-bottom: 26px; }
+  .bar span { flex: 1; height: 6px; border-radius: 6px; background: var(--field); overflow: hidden; }
+  .bar span i { display: block; height: 100%; width: 100%; border-radius: inherit; transform: scaleX(0); transform-origin: left; }
+  .step { flex: 1; }
+  .step .k { display: inline-flex; gap: 8px; align-items: center; font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .step .k i { width: 9px; height: 9px; border-radius: 50%; }
+  .step h3 { font-size: 1.9rem; font-weight: 800; margin: 10px 0 10px; }
+  .step p { color: var(--ink-2); margin: 0; }
+  .s5 .foot { display: flex; justify-content: flex-end; margin-top: 20px; }
+  .s5 .pill { min-width: 150px; justify-content: center; position: relative; }
+  .check { width: 22px; height: 22px; }
+
+  /* 6 · Mantener para respirar */
+  .s6 { height: 470px; display: grid; place-items: center; padding: 20px; text-align: center; }
+  .s6 .glow { position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 50% at 50% 48%, rgba(44,203,159,.28), transparent 70%); opacity: .5; }
+  .breath { position: relative; width: 210px; height: 210px; border: 0; padding: 0; background: none; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; border-radius: 50%; }
+  .breath .core { position: absolute; inset: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8FF0D2, #2CCB9F 55%, #0F8F6C); box-shadow: 0 0 60px rgba(44,203,159,.35); }
+  .breath svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .breath .txt { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-weight: 750; font-size: 1.15rem; color: #08251c; pointer-events: none; }
+  .s6 .say { margin: 0; font-family: var(--display); font-weight: 750; font-size: 1.5rem; min-height: 1.3em; }
+  .s6 .sub { margin: 4px 0 0; color: rgba(246,241,232,.6); font-size: .9rem; }
+  .s6 .cycles { position: absolute; top: 18px; right: 20px; font-size: .8rem; color: rgba(246,241,232,.55); }
+
+  .outro { margin-top: 46px; padding: 20px; border-radius: var(--r); background: var(--surface); color: var(--ink-2); }
+  .outro h2 { color: var(--ink); font-size: 1.3rem; margin-bottom: 8px; }
+  .outro ol { margin: 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="intro">
+    <span class="tag"><i></i>Laboratorio · prueba</span>
+    <h1>Seis animaciones <span class="serif">para Matiz</span></h1>
+    <p>Efectos inspirados en React Bits, rehechos sin React con GSAP y WebGL, sobre pantallas reales de Matiz.</p>
+    <p>Tócalos y quédate con los que te gusten. Nada de esto está todavía en la app.</p>
+  </header>
+
+  <!-- 1 -->
+  <section class="fx" aria-labelledby="t1">
+    <div class="fx-head"><span class="fx-num">01</span><h2 id="t1">Aurora de noche + texto que se enfoca</h2></div>
+    <p class="fx-src">Inspirado en «Soft Aurora» y «Blur Text»</p>
+    <div class="stage s1">
+      <canvas id="aurora" aria-hidden="true"></canvas>
+      <div class="kicker">Paso 1 · Sentir</div>
+      <h3 id="q1">¿Cómo te sientes <span class="serif">ahora mismo?</span></h3>
+      <p id="q1p">No hace falta ponerle nombre perfecto. Empieza por lo que notas.</p>
+      <div class="row"><button class="pill" id="replay1">Repetir texto</button></div>
+    </div>
+    <p class="fx-note"><b>En Matiz:</b> las pantallas de noche (inicio, respirar, resumen) tendrían una aurora real en movimiento lento, con los tres colores de la app, en vez de manchas fijas.</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="fx" aria-labelledby="t2">
+    <div class="fx-head"><span class="fx-num">02</span><h2 id="t2">Los tres círculos, líquidos</h2></div>
+    <p class="fx-src">Inspirado en «Meta Balls»</p>
+    <div class="stage s2" id="meta">
+      <canvas id="metaCanvas" aria-hidden="true"></canvas>
+      <span class="lbl" data-i="0">Sentir</span>
+      <span class="lbl" data-i="1">Pensar</span>
+      <span class="lbl" data-i="2">Actuar</span>
+      <div class="hint">Arrastra un círculo</div>
+    </div>
+    <p class="fx-note"><b>En Matiz:</b> el triángulo sentir–pensar–actuar del resumen. Los círculos se funden donde se tocan y se ve que las tres cosas están conectadas.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="fx" aria-labelledby="t3">
+    <div class="fx-head"><span class="fx-num">03</span><h2 id="t3">Intensidad con líquido</h2></div>
+    <p class="fx-src">Inspirado en «Slosh Gauge» y «Count Up»</p>
+    <div class="stage s3">
+      <div class="s3-top">
+        <div><h3>Frustración</h3><p>Lo que aparece cuando algo que querías no sale.</p></div>
+        <div class="s3-num" aria-hidden="true"><span id="num3">6</span><small>/10</small></div>
+      </div>
+      <div class="s3-mid">
+        <div class="s3-char" id="char3"></div>
+        <div class="vessel" id="vessel" aria-hidden="true">
+          <svg viewBox="0 0 132 230">
+            <defs>
+              <clipPath id="vclip"><rect x="6" y="6" width="120" height="218" rx="34"/></clipPath>
+              <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#FF9A85"/><stop offset="1" stop-color="#E04A2E"/>
+              </linearGradient>
+            </defs>
+            <rect x="6" y="6" width="120" height="218" rx="34" fill="#221E31"/>
+            <g clip-path="url(#vclip)">
+              <path id="wave2" fill="#FF6A4D" opacity=".35"/>
+              <path id="wave1" fill="url(#liq)"/>
+              <g id="bubbles" fill="#fff" opacity=".35"></g>
+            </g>
+            <rect x="6" y="6" width="120" height="218" rx="34" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+            <rect x="20" y="22" width="8" height="70" rx="4" fill="#fff" opacity=".1"/>
+          </svg>
+        </div>
+      </div>
+      <input type="range" id="range3" min="0" max="10" step="1" value="6" aria-label="Intensidad de la frustración, de 0 a 10">
+      <div class="s3-ends"><span>Muy leve</span><span>Muy intensa</span></div>
+    </div>
+    <p class="fx-note"><b>En Matiz:</b> sustituye la barra actual. Arrastra el vaso o la barra: el líquido se agita, el número cuenta y la cara del personaje cambia a la vez.</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="fx" aria-labelledby="t4">
+    <div class="fx-head"><span class="fx-num">04</span><h2 id="t4">Antes → después</h2></div>
+    <p class="fx-src">Inspirado en «Animated Content» y «Count Up», con tus personajes</p>
+    <div class="stage s4">
+      <div class="aura" id="aura4"></div>
+      <div class="who" id="who4">Antes</div>
+      <div class="char" id="char4"></div>
+      <div>
+        <div class="nums"><span class="big" id="num4">8</span></div>
+        <p class="cap" id="cap4">Frustración</p>
+        <button class="pill" id="play4">Ver el cambio</button>
+      </div>
+    </div>
+    <p class="fx-note"><b>En Matiz:</b> el final del resumen. El personaje se calma poco a poco mientras el número baja, y se ve el efecto de haber cambiado el pensamiento.</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="fx" aria-labelledby="t5">
+    <div class="fx-head"><span class="fx-num">05</span><h2 id="t5">Pasos que fluyen</h2></div>
+    <p class="fx-src">Inspirado en «Stepper», «Animated Content» y «Spring Check»</p>
+    <div class="stage s5" id="steps">
+      <div class="bar" aria-hidden="true"><span><i style="background:var(--sentir)"></i></span><span><i style="background:var(--pensar)"></i></span><span><i style="background:var(--actuar)"></i></span></div>
+      <div class="step" id="step" aria-live="polite"></div>
+      <div class="foot"><button class="pill" id="next5">Continuar</button></div>
+    </div>
+    <p class="fx-note"><b>En Matiz:</b> el paso a paso. El contenido sale y entra escalonado y la barra se rellena con un pequeño rebote. Al guardar, el check «salta».</p>
+  </section>
+
+  <!-- 6 -->
+  <section class="fx" aria-labelledby="t6">
+    <div class="fx-head"><span class="fx-num">06</span><h2 id="t6">Mantén pulsado para respirar</h2></div>
+    <p class="fx-src">Inspirado en «Hold Button»</p>
+    <div class="stage s6">
+      <div class="glow" id="glow6"></div>
+      <span class="cycles" id="cycles6">0 respiraciones</span>
+      <div>
+        <button class="breath" id="breath" aria-describedby="say6">
+          <div class="core" id="core6"></div>
+          <svg viewBox="0 0 210 210" aria-hidden="true">
+            <circle cx="105" cy="105" r="98" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="5"/>
+            <circle id="ring6" cx="105" cy="105" r="98" fill="none" stroke="#8FF0D2" stroke-width="5" stroke-linecap="round" stroke-dasharray="615.75" stroke-dashoffset="615.75"/>
+          </svg>
+          <span class="txt" id="txt6">Mantén</span>
+        </button>
+        <p class="say" id="say6">Mantén pulsado e inspira</p>
+        <p class="sub" id="sub6">4 segundos dentro, suelta y 6 fuera</p>
+      </div>
+    </div>
+    <p class="fx-note"><b>En Matiz:</b> el ejercicio de respirar. Tu dedo marca el ritmo: así tienes algo que hacer con las manos y la atención se queda en la respiración.</p>
+  </section>
+
+  <aside class="outro">
+    <h2>¿Cuáles te gustan?</h2>
+    <ol>
+      <li>Dime los números que quieres en la app (por ejemplo «1, 3 y 6»).</li>
+      <li>Si alguno te gusta pero cambiarías algo (más lento, otros colores…), dímelo.</li>
+      <li>Si has visto otro efecto en React Bits, pásame su nombre.</li>
+    </ol>
+  </aside>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasGsap = typeof gsap !== 'undefined';
+  if (hasGsap && window.SplitText) gsap.registerPlugin(SplitText);
+  const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // Solo anima lo que se ve en pantalla (ahorra batería en el móvil).
+  function whenVisible(el, cb) {
+    const io = new IntersectionObserver(es => es.forEach(e => cb(e.isIntersecting)), { threshold: 0.05 });
+    io.observe(el);
+  }
+
+  // Crea un programa WebGL que pinta un único rectángulo con un shader.
+  function glProgram(canvas, frag) {
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+    if (!gl) return null;
+    const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, frag));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p');
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = name => gl.getUniformLocation(pr, name);
+    return { gl, u };
+  }
+
+  /* ---------- 1 · Aurora ---------- */
+  (function aurora() {
+    const c = document.getElementById('aurora');
+    const frag = `precision mediump float;
+      uniform vec2 r; uniform float t; uniform vec3 c1; uniform vec3 c2; uniform vec3 c3;
+      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+      void main(){
+        vec2 uv=gl_FragCoord.xy/r; vec2 p=uv; p.x*=r.x/r.y;
+        float tt=t*.05;
+        float w=fbm(vec2(p.x*1.2+tt,p.y*.7-tt*.6));
+        float band=fbm(vec2(p.x*2.2+w*2.4+tt*1.6,uv.y*.35+tt*.4));
+        float top=smoothstep(.25,.75,uv.y+w*.25);
+        float curtain=smoothstep(.3,.72,band)*top*(1.-smoothstep(.95,1.3,uv.y+w*.1));
+        curtain*=1.6;
+        vec3 col=mix(c1,c2,smoothstep(.15,.85,uv.x+(w-.5)*.9));
+        col=mix(col,c3,smoothstep(.5,.85,fbm(p*1.3-tt*1.2)));
+        vec3 bg=mix(vec3(.031,.027,.055),vec3(.07,.055,.12),uv.y);
+        vec3 o=bg+col*curtain*.85+col*.16*top*w;
+        o*=1.-.55*smoothstep(.6,0.,uv.y);
+        o+=(h(gl_FragCoord.xy+fract(t))-.5)*.03;
+        gl_FragColor=vec4(o,1.);
+      }`;
+    const P = glProgram(c, frag);
+    if (!P) { c.parentElement.style.background = 'radial-gradient(80% 60% at 30% 10%, #8A8CFF55, transparent), radial-gradient(70% 50% at 80% 20%, #2CCB9F44, transparent), #08070E'; return; }
+    const { gl, u } = P;
+    gl.uniform3fv(u('c1'), hex('#8A8CFF')); gl.uniform3fv(u('c2'), hex('#2CCB9F')); gl.uniform3fv(u('c3'), hex('#FF7A66'));
+    const scale = 0.5; // se pinta a media resolución: es una aurora, no necesita nitidez
+    function size() { c.width = Math.round(c.clientWidth * scale); c.height = Math.round(c.clientHeight * scale); gl.viewport(0, 0, c.width, c.height); gl.uniform2f(u('r'), c.width, c.height); }
+    size(); addEventListener('resize', size);
+    let on = false, start = performance.now(), raf = 0;
+    const draw = now => { gl.uniform1f(u('t'), 20 + (now - start) / 1000); gl.drawArrays(gl.TRIANGLES, 0, 3); if (on && !reduce) raf = requestAnimationFrame(draw); };
+    draw(start);
+    whenVisible(c, v => { on = v; cancelAnimationFrame(raf); if (v && !reduce) raf = requestAnimationFrame(draw); });
+  })();
+
+  /* ---------- 1 · Texto que se enfoca ---------- */
+  (function blurText() {
+    if (!hasGsap || !window.SplitText) return;
+    const h = document.getElementById('q1'), p = document.getElementById('q1p');
+    let sh, sp;
+    function play() {
+      if (reduce) return;
+      gsap.timeline()
+        .fromTo(sh.words, { opacity: 0, filter: 'blur(14px)', y: 14 }, { opacity: 1, filter: 'blur(0px)', y: 0, duration: 1.1, ease: 'power3.out', stagger: 0.12 })
+        .fromTo(sp.words, { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.8, ease: 'power2.out', stagger: 0.04 }, '-=0.6');
+    }
+    // Se parte el texto en palabras cuando ya han cargado las tipografías.
+    document.fonts.ready.then(() => {
+      sh = new SplitText(h, { type: 'words' }); sp = new SplitText(p, { type: 'words' });
+      let done = false;
+      whenVisible(h, v => { if (v && !done) { done = true; play(); } });
+      document.getElementById('replay1').addEventListener('click', play);
+    });
+  })();
+
+  /* ---------- 2 · Metaballs ---------- */
+  (function meta() {
+    const box = document.getElementById('meta'), c = document.getElementById('metaCanvas');
+    const labels = [...box.querySelectorAll('.lbl')];
+    const frag = `precision highp float;
+      uniform vec2 r; uniform vec3 b0; uniform vec3 b1; uniform vec3 b2;
+      uniform vec3 c0; uniform vec3 c1; uniform vec3 c2; uniform float px;
+      float fld(vec3 b){vec2 d=gl_FragCoord.xy-b.xy;return b.z*b.z/(dot(d,d)+1.);}
+      void main(){
+        float f0=fld(b0),f1=fld(b1),f2=fld(b2),F=f0+f1+f2;
+        vec3 col=(c0*f0*f0+c1*f1*f1+c2*f2*f2)/(f0*f0+f1*f1+f2*f2);
+        float edge=smoothstep(1.,1.+.06*px,F);
+        float inner=smoothstep(1.,3.5,F);
+        col*=.82+.3*inner;
+        col+=vec3(.12)*smoothstep(1.6,6.,F);
+        vec3 bg=vec3(.031,.027,.055);
+        float halo=smoothstep(.35,1.,F)*(1.-edge)*.22;
+        gl_FragColor=vec4(mix(bg+col*halo,col,edge),1.);
+      }`;
+    const P = glProgram(c, frag);
+    if (!P) return;
+    const { gl, u } = P;
+    const cols = ['#FF7A66', '#8A8CFF', '#2CCB9F'];
+    cols.forEach((h, i) => gl.uniform3fv(u('c' + i), hex(h)));
+    let W = 0, H = 0, dpr = 1;
+    function size() { dpr = Math.min(2, devicePixelRatio || 1); W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; gl.viewport(0, 0, c.width, c.height); gl.uniform1f(u('px'), dpr); }
+    size(); addEventListener('resize', size);
+    // Cada bola tiene un sitio de reposo (las esquinas de un triángulo) y un muelle que la devuelve.
+    const balls = [0, 1, 2].map(i => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0, drag: false }));
+    function home(i, t) {
+      const R = Math.min(W, H) * 0.2, cx = W / 2, cy = H / 2 - 6;
+      const a = -Math.PI / 2 - i * (Math.PI * 2 / 3) + (reduce ? 0 : Math.sin(t * 0.35) * 0.18);
+      const breathe = reduce ? 1 : 1 + Math.sin(t * 0.8 + i * 2.1) * 0.08;
+      return [cx + Math.cos(a) * R * breathe, cy + Math.sin(a) * R * breathe];
+    }
+    balls.forEach((b, i) => { const [x, y] = home(i, 0); b.x = x; b.y = y; });
+    let grab = -1, gx = 0, gy = 0;
+    const pos = e => { const rc = c.getBoundingClientRect(); return [e.clientX - rc.left, e.clientY - rc.top]; };
+    box.addEventListener('pointerdown', e => {
+      const [x, y] = pos(e); let best = -1, bd = 1e9;
+      balls.forEach((b, i) => { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = i; } });
+      if (bd < balls[best].r * 1.6) { grab = best; gx = x; gy = y; box.setPointerCapture(e.pointerId); box.style.cursor = 'grabbing'; }
+    });
+    box.addEventListener('pointermove', e => { if (grab >= 0) { [gx, gy] = pos(e); } });
+    const release = () => { grab = -1; box.style.cursor = ''; };
+    box.addEventListener('pointerup', release); box.addEventListener('pointercancel', release);
+    let on = false, raf = 0, last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.033, (now - last) / 1000); last = now; const t = now / 1000;
+      const rad = Math.min(W, H) * 0.165;
+      balls.forEach((b, i) => {
+        b.r = rad;
+        const [hx, hy] = grab === i ? [gx, gy] : home(i, t);
+        const k = grab === i ? 260 : 60, damp = grab === i ? 22 : 7;
+        b.vx += ((hx - b.x) * k - b.vx * damp) * dt; b.vy += ((hy - b.y) * k - b.vy * damp) * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        gl.uniform3f(u('b' + i), b.x * dpr, (H - b.y) * dpr, b.r * dpr);
+        labels[i].style.transform = `translate(${b.x}px, ${b.y}px) translate(-50%, -50%)`;
+      });
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (on) raf = requestAnimationFrame(frame);
+    }
+    frame(last);
+    whenVisible(box, v => { on = v; cancelAnimationFrame(raf); if (v) { last = performance.now(); raf = requestAnimationFrame(frame); } });
+  })();
+
+  /* ---------- 3 · Medidor con líquido ---------- */
+  (function slosh() {
+    const vessel = document.getElementById('vessel'), range = document.getElementById('range3');
+    const w1 = document.getElementById('wave1'), w2 = document.getElementById('wave2');
+    const num = document.getElementById('num3'), charBox = document.getElementById('char3');
+    const bubblesG = document.getElementById('bubbles');
+    const TOP = 6, BOT = 224, Hh = BOT - TOP;
+    let target = 6, level = 6, vel = 0, tilt = 0, amp = 2, shown = -1;
+    const bubbles = Array.from({ length: 7 }, () => ({ x: 16 + Math.random() * 100, y: 230, r: 1.5 + Math.random() * 2.5, s: 12 + Math.random() * 20 }));
+    bubbles.forEach(b => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); e.setAttribute('r', b.r); bubblesG.appendChild(e); b.el = e; b.y = 60 + Math.random() * 170; });
+    function setValue(v) { target = clamp(Math.round(v), 0, 10); range.value = target; }
+    range.addEventListener('input', () => setValue(+range.value));
+    let dragging = false;
+    const fromY = e => { const rc = vessel.getBoundingClientRect(); return (1 - (e.clientY - rc.top - TOP * rc.height / 230) / (Hh * rc.height / 230)) * 10; };
+    vessel.addEventListener('pointerdown', e => { dragging = true; vessel.setPointerCapture(e.pointerId); setValue(fromY(e)); });
+    vessel.addEventListener('pointermove', e => { if (dragging) setValue(fromY(e)); });
+    vessel.addEventListener('pointerup', () => dragging = false); vessel.addEventListener('pointercancel', () => dragging = false);
+
+    function wavePath(y, a, phase, k, tl) {
+      let d = `M0 ${BOT + 10}`;
+      for (let x = 0; x <= 132; x += 6) {
+        const yy = y + Math.sin(x * k + phase) * a + (x - 66) * tl;
+        d += `L${x} ${yy.toFixed(2)}`;
+      }
+      return d + `L132 ${BOT + 10}Z`;
+    }
+    let last = performance.now(), raf = 0, on = false;
+    function frame(now) {
+      const dt = Math.min(0.033, (now - last) / 1000); last = now; const t = now / 1000;
+      // Muelle del nivel: si cambia de golpe, el líquido se pasa un poco y vuelve.
+      const acc = (target - level) * 90 - vel * 11;
+      vel += acc * dt; level += vel * dt;
+      if (reduce) { level = target; vel = 0; }
+      tilt += ((-vel * 0.06) - tilt) * Math.min(1, dt * 6);
+      amp += ((1.6 + Math.min(9, Math.abs(vel) * 1.6)) - amp) * Math.min(1, dt * 3);
+      const y = BOT - (clamp(level, -0.3, 10.3) / 10) * (Hh - 14) - 4;
+      const a = reduce ? 1.2 : amp;
+      w1.setAttribute('d', wavePath(y, a, t * 3.1, 0.07, tilt));
+      w2.setAttribute('d', wavePath(y - 3, a * 0.8, -t * 2.3 + 1.5, 0.055, tilt * 0.6));
+      bubbles.forEach(b => {
+        if (!reduce) b.y -= b.s * dt;
+        if (b.y < y + 6) { b.y = 230 + Math.random() * 30; b.x = 16 + Math.random() * 100; }
+        b.el.setAttribute('cx', (b.x + Math.sin(t * 2 + b.s) * 2).toFixed(1)); b.el.setAttribute('cy', b.y.toFixed(1));
+        b.el.style.opacity = level < 0.5 ? 0 : 1;
+      });
+      const n = clamp(Math.round(level), 0, 10);
+      if (n !== shown) { shown = n; num.textContent = n; charBox.innerHTML = Matices.char('enfado', { intensity: n, arms: n >= 8 }); }
+      if (on) raf = requestAnimationFrame(frame);
+    }
+    frame(last);
+    whenVisible(vessel, v => { on = v; cancelAnimationFrame(raf); if (v) { last = performance.now(); raf = requestAnimationFrame(frame); } });
+  })();
+
+  /* ---------- 4 · Antes → después ---------- */
+  (function beforeAfter() {
+    const charBox = document.getElementById('char4'), num = document.getElementById('num4');
+    const cap = document.getElementById('cap4'), who = document.getElementById('who4');
+    const aura = document.getElementById('aura4'), btn = document.getElementById('play4');
+    const st = { i: 8 };
+    const render = () => { charBox.innerHTML = Matices.char('enfado', { intensity: st.i, arms: st.i > 6.5 }); num.textContent = Math.round(st.i); };
+    render();
+    let tl = null;
+    btn.addEventListener('click', () => {
+      if (!hasGsap || reduce) { st.i = st.i > 5 ? 3 : 8; render(); who.textContent = st.i > 5 ? 'Antes' : 'Después'; cap.textContent = st.i > 5 ? 'Frustración' : 'Frustración, más llevadera'; return; }
+      if (tl) tl.kill();
+      st.i = 8; render(); who.textContent = 'Antes'; cap.textContent = 'Frustración'; aura.style.setProperty('--a', '#FF6A4D');
+      tl = gsap.timeline();
+      tl.to(btn, { opacity: 0, y: 8, duration: .3, pointerEvents: 'none' })
+        .to(charBox, { scale: 1.06, duration: .5, ease: 'sine.inOut', yoyo: true, repeat: 1 }, '<')
+        .to(who, { opacity: 0, filter: 'blur(6px)', duration: .4 }, '+=.2')
+        .add(() => { who.textContent = 'Después'; })
+        .to(who, { opacity: 1, filter: 'blur(0px)', duration: .5 })
+        .to(st, { i: 3, duration: 2.6, ease: 'power2.inOut', onUpdate: render }, '<')
+        .to(aura, { '--a': '#2CCB9F', opacity: .7, duration: 2.6, ease: 'power2.inOut' }, '<')
+        .to(charBox, { y: -6, duration: 1.3, ease: 'sine.inOut', yoyo: true, repeat: 1 }, '<')
+        .to(cap, { opacity: 0, duration: .3 }, '-=.5')
+        .add(() => { cap.textContent = 'Frustración, más llevadera'; })
+        .fromTo(cap, { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: .7 })
+        .add(() => { btn.textContent = 'Repetir'; })
+        .to(btn, { opacity: 1, y: 0, duration: .4, pointerEvents: 'auto' }, '+=.3');
+    });
+  })();
+
+  /* ---------- 5 · Pasos que fluyen ---------- */
+  (function stepper() {
+    const STEPS = [
+      { k: 'Paso 1 · Sentir', c: 'var(--sentir)', h: '¿Cómo te <span class="serif">sientes?</span>', p: 'Elige la emoción que más se parece a lo que notas.' },
+      { k: 'Paso 2 · Pensar', c: 'var(--pensar)', h: '¿Qué estás <span class="serif">pensando?</span>', p: 'La frase que te dices por dentro, tal cual suena.' },
+      { k: 'Paso 3 · Actuar', c: 'var(--actuar)', h: '¿Qué te dan ganas <span class="serif">de hacer?</span>', p: 'No hace falta cambiarlo: solo darte cuenta.' }
+    ];
+    const box = document.getElementById('step'), btn = document.getElementById('next5');
+    const segs = [...document.querySelectorAll('#steps .bar i')];
+    let i = 0, busy = false;
+    const html = s => `<div class="k"><i style="background:${s.c}"></i>${s.k}</div><h3>${s.h}</h3><p>${s.p}</p>`;
+    const checkSvg = '<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>';
+    function show(n, animate) {
+      box.innerHTML = html(STEPS[n]);
+      if (!hasGsap || reduce || !animate) { segs.forEach((s, j) => s.style.transform = `scaleX(${j <= n ? 1 : 0})`); return; }
+      gsap.fromTo(box.children, { opacity: 0, y: 22, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .7, ease: 'power3.out', stagger: .08 });
+      gsap.to(segs[n], { scaleX: 1, duration: .9, ease: 'elastic.out(1, 0.6)' });
+    }
+    show(0, false);
+    btn.addEventListener('click', () => {
+      if (busy) return;
+      if (i === STEPS.length) { // reiniciar
+        i = 0; btn.textContent = 'Continuar'; segs.forEach(s => s.style.transform = 'scaleX(0)'); show(0, true); return;
+      }
+      if (i === STEPS.length - 1) { // guardar
+        i++; btn.innerHTML = checkSvg + 'Guardado';
+        if (hasGsap && !reduce) {
+          const path = btn.querySelector('path');
+          gsap.timeline()
+            .fromTo(btn, { scale: .92 }, { scale: 1, duration: .8, ease: 'elastic.out(1.2, 0.4)' })
+            .to(path, { strokeDashoffset: 0, duration: .45, ease: 'power2.out' }, '<.05')
+            .fromTo(btn.querySelector('svg'), { rotate: -20, scale: .4 }, { rotate: 0, scale: 1, duration: .7, ease: 'back.out(3)' }, '<');
+        } else btn.querySelector('path').setAttribute('stroke-dashoffset', 0);
+        return;
+      }
+      busy = true;
+      const go = () => { i++; show(i, true); if (i === STEPS.length - 1) btn.textContent = 'Guardar'; busy = false; };
+      if (!hasGsap || reduce) return go();
+      gsap.to(box.children, { opacity: 0, y: -16, filter: 'blur(8px)', duration: .35, ease: 'power2.in', stagger: .05, onComplete: go });
+      gsap.fromTo(btn, { scale: .95 }, { scale: 1, duration: .5, ease: 'back.out(3)' });
+    });
+  })();
+
+  /* ---------- 6 · Mantener para respirar ---------- */
+  (function breathe() {
+    const btn = document.getElementById('breath'), core = document.getElementById('core6'), ring = document.getElementById('ring6');
+    const txt = document.getElementById('txt6'), say = document.getElementById('say6'), sub = document.getElementById('sub6');
+    const glow = document.getElementById('glow6'), cyc = document.getElementById('cycles6');
+    const C = 615.75, IN = 4, OUT = 6;
+    let state = 'idle', tw = null, count = 0, held = 0;
+    const p = { v: 0 }; // 0 = vacío, 1 = pulmones llenos
+    const apply = () => {
+      core.style.transform = `scale(${1 + p.v * 0.5})`;
+      ring.setAttribute('stroke-dashoffset', (C * (1 - p.v)).toFixed(1));
+      glow.style.opacity = 0.35 + p.v * 0.65;
+    };
+    apply();
+    function inhale() {
+      if (state === 'in') return;
+      state = 'in'; say.textContent = 'Inspira…'; sub.textContent = 'Por la nariz, despacio';
+      if (tw) tw.kill();
+      const dur = IN * (1 - p.v);
+      if (!hasGsap || reduce) { p.v = 1; apply(); txt.textContent = 'Suelta'; say.textContent = 'Ahora suelta y espira'; return; }
+      tw = gsap.to(p, { v: 1, duration: dur, ease: 'sine.inOut', onUpdate: () => { apply(); txt.textContent = Math.max(1, Math.ceil(IN * (1 - p.v))); },
+        onComplete: () => { txt.textContent = 'Suelta'; say.textContent = 'Ahora suelta y espira'; sub.textContent = 'Cuando quieras'; } });
+    }
+    function exhale() {
+      if (state !== 'in') return;
+      const full = p.v > 0.95;
+      state = 'out'; say.textContent = full ? 'Espira…' : 'Un poco más la próxima vez'; sub.textContent = full ? 'Por la boca, más lento que al entrar' : 'Intenta llegar a los 4 segundos';
+      if (tw) tw.kill();
+      if (!hasGsap || reduce) { p.v = 0; apply(); finish(full); return; }
+      tw = gsap.to(p, { v: 0, duration: OUT * p.v, ease: 'sine.inOut', onUpdate: () => { apply(); txt.textContent = full ? Math.max(1, Math.ceil(OUT * p.v)) : '·'; }, onComplete: () => finish(full) });
+    }
+    function finish(full) {
+      state = 'idle'; txt.textContent = 'Mantén';
+      if (full) { count++; cyc.textContent = count + (count === 1 ? ' respiración' : ' respiraciones'); }
+      say.textContent = count >= 3 ? 'Bien. Fíjate en cómo estás ahora' : 'Mantén pulsado e inspira';
+      sub.textContent = '4 segundos dentro, suelta y 6 fuera';
+    }
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); inhale(); });
+    btn.addEventListener('pointerup', exhale); btn.addEventListener('pointercancel', exhale);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); inhale(); } });
+    btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); exhale(); } });
+  })();
+})();
+</script>
+</body>
+</html>

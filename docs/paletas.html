@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matiz · Tres gamas de color</title>
+<!--
+  paletas.html — Página de PRUEBA para elegir la gama de color de Matiz.
+
+  El usuario ve la gama actual «muy de IA»: fondo azul noche, lavanda y menta
+  brillantes y auras que brillan. Aquí hay tres direcciones que huyen de eso:
+
+    A. Risografía   tintas planas de imprenta sobre papel; colores que se
+                    sobreimprimen (multiply) y grano. Nada brilla.
+    B. Tierra       colores de pigmento natural (arcilla, salvia, pizarra) y una
+                    noche verde bosque. Tranquila y analógica.
+    C. Bloque       colores puros y planos sobre negro de verdad, como un cartel.
+                    Contraste alto, sin degradados ni brillos.
+
+  Cada una cambia el papel, la noche, los tres colores de sentir/pensar/actuar,
+  los seis personajes y la forma de la aurora.
+-->
+<script src="../js/matices.js"></script>
+<style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url("../fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: "Figtree"; src: url("../fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E9E6E1; color: #1A1714; font: 16px/1.5 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: "Bricolage Grotesque", "Figtree", sans-serif; letter-spacing: -0.03em; line-height: 1.04; margin: 0; }
+  .serif { font-family: Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 22px 14px 60px; }
+  .intro h1 { font-size: 2.2rem; font-weight: 800; margin: 6px 0 8px; }
+  .intro p { margin: 0 0 6px; color: #4A453F; max-width: 60ch; }
+  .tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; padding: 10px 0; background: #E9E6E1; overflow-x: auto; }
+  .tabs a { flex: none; text-decoration: none; color: #1A1714; font-weight: 750; font-size: .9rem; padding: 8px 14px; border-radius: 999px; background: #fff; }
+  .grid { display: grid; gap: 34px; margin-top: 10px; }
+  @media (min-width: 1000px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; } .tabs { display: none; } }
+
+  /* Cada gama es un teléfono con sus propias variables */
+  .pal { scroll-margin-top: 60px; }
+  .pal-head { margin-bottom: 10px; }
+  .pal-head .k { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6B655E; }
+  .pal-head h2 { font-size: 1.5rem; font-weight: 800; margin: 2px 0 4px; }
+  .pal-head p { margin: 0; font-size: .9rem; color: #4A453F; }
+  .sw { display: flex; gap: 4px; margin: 10px 0 0; flex-wrap: wrap; }
+  .sw i { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .sw i.gap { width: 8px; box-shadow: none; }
+
+  .phone { background: var(--bg); color: var(--ink); border-radius: 34px; overflow: hidden; box-shadow: 0 20px 50px -24px rgba(0,0,0,.4); max-width: 390px; margin: 0 auto; }
+
+  /* Escenario de noche con aurora */
+  .night { position: relative; isolation: isolate; overflow: hidden; background: var(--night); color: var(--on-night); padding: 70px 22px 26px; min-height: 360px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .night canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .night .grain { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain, .08); mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .night .eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+  .night h3 { font-size: 2.6rem; font-weight: 800; margin: 10px 0 12px; }
+  .night h3 em { font-family: Georgia, serif; font-weight: 400; color: var(--accent-on-night); }
+  .night p { margin: 0 0 18px; color: var(--on-night-2); font-size: .95rem; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 12px 18px; font-weight: 750; font-size: .95rem; background: var(--btn); color: var(--btn-ink); border: 0; }
+  .crowd { display: flex; gap: 4px; margin: 18px -6px -40px; }
+  .crowd .mz { width: 100%; height: auto; color: var(--on-night); }
+
+  /* Parte clara: tarjeta de intensidad */
+  .light { padding: 22px 16px 10px; }
+  .light .lbl { font-weight: 750; font-size: 1.05rem; margin: 0 4px 10px; }
+  .card { display: grid; grid-template-columns: 64px minmax(0, 1fr) 50px; column-gap: 12px; align-items: center; padding: 16px; border-radius: 24px; background: var(--surface); box-shadow: var(--card-shadow, 0 10px 30px -14px rgba(0,0,0,.18)); border: var(--card-border, 0); }
+  .card .mz { width: 100%; height: auto; color: var(--ink); }
+  .card .name { font-weight: 750; }
+  .card .num { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 2rem; line-height: 1; }
+  .card .num small { font-family: "Figtree"; font-size: .8rem; color: var(--muted); font-weight: 650; }
+  .card .desc { font-size: .85rem; color: var(--ink-2); line-height: 1.35; margin-top: 4px; }
+  .vessel { width: 50px; height: 96px; border-radius: 20px; background: var(--field); position: relative; overflow: hidden; border: var(--vessel-border, 0); }
+  .vessel i { position: absolute; left: 0; right: 0; bottom: 0; height: 70%; background: var(--fill); }
+  .vessel i::before { content: ""; position: absolute; left: -10%; right: -10%; top: -5px; height: 10px; border-radius: 50%; background: var(--fill); }
+  .bar { grid-column: 1 / -1; height: 8px; border-radius: 8px; background: var(--field); margin-top: 16px; position: relative; }
+  .bar i { position: absolute; inset: 0 30% 0 0; border-radius: inherit; background: var(--fill); }
+  .bar b { position: absolute; left: 70%; top: 50%; width: 24px; height: 24px; translate: -50% -50%; border-radius: 50%; background: var(--surface); border: 3px solid var(--ink); }
+
+  /* Chips de emociones */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 2px 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 7px 8px; border-radius: 999px; font-size: .85rem; font-weight: 700; background: var(--chip-bg, var(--surface)); border: 1.5px solid var(--line); }
+  .chip .mz { width: 20px; height: 20px; }
+  .chip.on { background: var(--c); color: var(--chip-on-ink, #fff); border-color: var(--c); }
+
+  /* Resumen: la tríada */
+  .sum { margin: 14px 16px 18px; border-radius: 26px; padding: 18px 16px 20px; background: var(--sum-bg); color: var(--sum-ink); position: relative; overflow: hidden; }
+  .sum .k { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+  .sum svg.triad { display: block; width: 78%; margin: 6px auto 0; }
+  .sum .tri-c { mix-blend-mode: var(--blend); }
+  .sum .tri-t { font: 750 19px "Bricolage Grotesque", sans-serif; fill: var(--tri-label); }
+  .sum .count { display: flex; align-items: baseline; gap: 10px; font-family: "Bricolage Grotesque"; font-weight: 800; }
+  .sum .count .from { font-size: 1.5rem; opacity: .6; }
+  .sum .count .to { font-size: 3rem; line-height: 1; color: var(--count); }
+  .nav { display: flex; justify-content: space-around; align-items: center; padding: 10px 16px 18px; }
+  .nav span { width: 38px; height: 6px; border-radius: 6px; background: var(--line); }
+  .nav b { width: 50px; height: 50px; border-radius: 50%; background: var(--fab); display: grid; place-items: center; color: var(--fab-ink); font-size: 1.6rem; line-height: 1; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="intro">
+    <h1>Tres gamas <span class="serif">para Matiz</span></h1>
+    <p>Las mismas pantallas con cuatro gamas de color: la actual y tres alternativas que evitan el aspecto «hecho por IA» (azul noche, lavanda, menta y brillos).</p>
+    <p>Fíjate en la portada de noche, la tarjeta de intensidad, las emociones y el resumen.</p>
+  </header>
+  <nav class="tabs" aria-label="Gamas"><a href="#p0">Actual</a><a href="#pA">A · Risografía</a><a href="#pB">B · Tierra</a><a href="#pC">C · Bloque</a></nav>
+  <div class="grid" id="grid"></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  /* Las cuatro gamas. Cada una define el papel, la noche, sentir/pensar/actuar,
+   * los seis personajes y cómo se dibuja la aurora (suave, por bandas o nada). */
+  const PALETTES = [
+    {
+      id: 'p0', k: 'Ahora', name: 'Actual', note: 'Azul noche, lavanda y menta, con auras que brillan. Es la que te parece de IA.',
+      vars: { bg: '#FBF6EE', surface: '#FFFFFF', field: '#F1E9DC', ink: '#1A1626', 'ink-2': '#4B4458', muted: '#776F84', line: '#EADFCF',
+        night: '#15121F', 'on-night': '#F6F1E8', 'on-night-2': '#BDB4CC', 'accent-on-night': '#FF9D8C', btn: '#F6F1E8', 'btn-ink': '#1A1626',
+        'sum-bg': '#15121F', 'sum-ink': '#F6F1E8', 'tri-label': '#fff', blend: 'screen', count: '#6FE7C4', fab: '#FF7A66', 'fab-ink': '#fff', grain: .08 },
+      tri: ['#FF7A66', '#8A8CFF', '#2CCB9F'],
+      fam: { enfado: '#FF6A4D', tristeza: '#4C8DFF', miedo: '#9C6CFF', verguenza: '#FF77B7', rechazo: '#9CC23C', calma: '#2CCB9F' },
+      aurora: { cols: ['#8A8CFF', '#2CCB9F', '#FF7A66'], bands: 0, k: 1 }
+    },
+    {
+      id: 'pA', k: 'Dirección A', name: 'Risografía', note: 'Tintas planas de imprenta sobre papel: naranja, azul, amarillo y rosa flúor. Los colores se sobreimprimen y se mezclan como tinta, con grano. Nada brilla.',
+      vars: { bg: '#F3EEE4', surface: '#FBF8F2', field: '#E7E0D2', ink: '#1E1B18', 'ink-2': '#4A443D', muted: '#7A7268', line: '#D9D0C0',
+        night: '#1E1B18', 'on-night': '#F3EEE4', 'on-night-2': '#C9C0B2', 'accent-on-night': '#FFE800', btn: '#FFE800', 'btn-ink': '#1E1B18',
+        'sum-bg': '#F3EEE4', 'sum-ink': '#1E1B18', 'tri-label': '#1E1B18', blend: 'multiply', count: '#0078BF', fab: '#FF6C2F', 'fab-ink': '#1E1B18', grain: .22,
+        'card-shadow': 'none', 'card-border': '1.5px solid #1E1B18', 'vessel-border': '1.5px solid #1E1B18', 'chip-on-ink': '#1E1B18' },
+      tri: ['#FF6C2F', '#0078BF', '#FFE800'],
+      fam: { enfado: '#FF6C2F', tristeza: '#0078BF', miedo: '#765BA7', verguenza: '#FF48B0', rechazo: '#00A95C', calma: '#FFE800' },
+      aurora: { cols: ['#FF6C2F', '#0078BF', '#FF48B0'], bands: 4, k: 1.15 }
+    },
+    {
+      id: 'pB', k: 'Dirección B', name: 'Tierra', note: 'Pigmentos naturales: arcilla, pizarra y salvia. La noche es verde bosque. Tranquila, cálida y analógica, como un cuaderno.',
+      vars: { bg: '#F1EBE1', surface: '#FAF6EF', field: '#E4DBCC', ink: '#22201B', 'ink-2': '#4D483F', muted: '#7C7569', line: '#DDD3C3',
+        night: '#17241E', 'on-night': '#F1EBE1', 'on-night-2': '#B9C2B7', 'accent-on-night': '#E39B7B', btn: '#F1EBE1', 'btn-ink': '#17241E',
+        'sum-bg': '#17241E', 'sum-ink': '#F1EBE1', 'tri-label': '#fff', blend: 'normal', count: '#A9C7A0', fab: '#C8553D', 'fab-ink': '#fff', grain: .14 },
+      tri: ['#C8553D', '#4F6D8F', '#7E9C72'],
+      fam: { enfado: '#C8553D', tristeza: '#4F6D8F', miedo: '#8A7BA0', verguenza: '#D98E86', rechazo: '#9A9142', calma: '#7E9C72' },
+      aurora: { cols: ['#7E9C72', '#C8553D', '#4F6D8F'], bands: 0, k: .7 }
+    },
+    {
+      id: 'pC', k: 'Dirección C', name: 'Bloque', note: 'Colores puros y planos sobre negro de verdad, como un cartel: rojo, amarillo y verde. Mucho contraste, sin degradados ni brillos.',
+      vars: { bg: '#F6F4EF', surface: '#FFFFFF', field: '#ECE8E0', ink: '#0E0E0E', 'ink-2': '#3D3B38', muted: '#75716B', line: '#E2DDD3',
+        night: '#0E0E0E', 'on-night': '#F6F4EF', 'on-night-2': '#B5B1AA', 'accent-on-night': '#FFD60A', btn: '#FFD60A', 'btn-ink': '#0E0E0E',
+        'sum-bg': '#0E0E0E', 'sum-ink': '#F6F4EF', 'tri-label': '#0E0E0E', blend: 'normal', count: '#FFD60A', fab: '#FF3B30', 'fab-ink': '#fff', grain: 0,
+        'card-shadow': 'none', 'card-border': '0', 'chip-on-ink': '#0E0E0E' },
+      tri: ['#FF3B30', '#FFD60A', '#00C27A'],
+      fam: { enfado: '#FF3B30', tristeza: '#2F6BFF', miedo: '#FF9F0A', verguenza: '#FF6FAE', rechazo: '#B8D432', calma: '#00C27A' },
+      aurora: null
+    }
+  ];
+
+  const ORIGINAL = Object.assign({}, Matices.COLORS);
+  const grid = document.getElementById('grid');
+
+  function triad(p, label) {
+    const C = [[180, 103], [105, 233], [255, 233]], names = ['Sentir', 'Pensar', 'Actuar'], r = [70, 98, 98];
+    const off = [[0, -38], [-34, 22], [34, 22]];
+    return `<svg class="triad" viewBox="0 0 360 340" aria-hidden="true">
+      ${C.map((c, i) => `<circle class="tri-c" cx="${c[0] + (i === 0 ? 0 : 0)}" cy="${c[1] + (i === 0 ? 28 : 0)}" r="${r[i]}" fill="${p.tri[i]}"/>`).join('')}
+      ${C.map((c, i) => `<text class="tri-t" x="${c[0] + off[i][0]}" y="${c[1] + off[i][1] + (i === 0 ? 28 : 0)}" text-anchor="middle" dominant-baseline="central">${names[i]}</text>`).join('')}
+    </svg>`;
+  }
+
+  PALETTES.forEach(p => {
+    Object.assign(Matices.COLORS, p.fam); // los personajes toman los colores de esta gama
+    const style = Object.entries(p.vars).map(([k, v]) => `--${k}:${v}`).join(';') + `;--fill:${p.fam.enfado}`;
+    const crowd = ['enfado', 'tristeza', 'calma', 'miedo', 'verguenza', 'rechazo'].map((id, i) =>
+      Matices.char(id, { intensity: [6, 6, 0, 6, 4, 5][i], arms: i === 2 })).join('');
+    const chips = [['Enfado', 'enfado', 1], ['Tristeza', 'tristeza', 0], ['Miedo', 'miedo', 1], ['Vergüenza', 'verguenza', 0], ['Rechazo', 'rechazo', 0], ['Calma', 'calma', 1]]
+      .map(([n, id, on]) => `<span class="chip${on ? ' on' : ''}" style="--c:${p.fam[id]}">${Matices.char(id, { legs: false, intensity: 5 })}${n}</span>`).join('');
+    const sw = [p.vars.bg, p.vars.night, null, ...p.tri, null, ...Object.values(p.fam)]
+      .map(c => c ? `<i style="background:${c}"></i>` : '<i class="gap"></i>').join('');
+    const el = document.createElement('section');
+    el.className = 'pal'; el.id = p.id;
+    el.innerHTML = `
+      <div class="pal-head"><span class="k">${p.k}</span><h2>${p.name}</h2><p>${p.note}</p><div class="sw">${sw}</div></div>
+      <div class="phone" style="${style}">
+        <div class="night">
+          ${p.aurora ? '<canvas></canvas>' : ''}<div class="grain"></div>
+          <span class="eyebrow">Buenas tardes</span>
+          <h3>Lo que sientes tiene <em>matices</em>.</h3>
+          <p>Cuéntalo, descubre qué pensamiento hay detrás y encuentra otra forma de mirarlo.</p>
+          <span><span class="btn">Empezar un registro →</span></span>
+          <div class="crowd">${crowd}</div>
+        </div>
+        <div class="light">
+          <div class="chips">${chips}</div>
+          <p class="lbl">¿Con cuánta intensidad?</p>
+          <div class="card">
+            ${Matices.char('enfado', { intensity: 7 })}
+            <div><div class="name">Enfado</div><div class="num">7<small>/10</small></div><div class="desc">Malestar ante algo que sientes injusto.</div></div>
+            <div class="vessel"><i></i></div>
+            <div class="bar"><i></i><b></b></div>
+          </div>
+        </div>
+        <div class="sum">
+          <span class="k">El cambio</span>
+          ${triad(p)}
+          <div class="count"><span class="from">7</span><span>→</span><span class="to">3</span><small>/10</small></div>
+        </div>
+        <div class="nav"><span></span><span></span><b>+</b><span></span><span></span></div>
+      </div>`;
+    grid.appendChild(el);
+    if (p.aurora) auroraIn(el.querySelector('canvas'), p.aurora, p.vars.night);
+  });
+  Object.assign(Matices.COLORS, ORIGINAL);
+
+  /* Aurora con la gama de cada dirección. bands > 0 la dibuja por bandas
+   * planas (como una impresión en risografía) en vez de degradado suave. */
+  function auroraIn(canvas, a, night) {
+    const gl = canvas.getContext('webgl');
+    if (!gl) return;
+    const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+    const frag = `precision mediump float;
+      uniform vec2 r; uniform float t; uniform float k; uniform float bands; uniform vec3 c1; uniform vec3 c2; uniform vec3 c3; uniform vec3 bg;
+      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+      void main(){
+        vec2 uv=gl_FragCoord.xy/r; vec2 p=uv; p.x*=r.x/r.y; float tt=t*.05;
+        float w=fbm(vec2(p.x*1.2+tt,p.y*.7-tt*.6));
+        float band=fbm(vec2(p.x*2.2+w*2.4+tt*1.6,uv.y*.35+tt*.4));
+        float top=smoothstep(.25,.75,uv.y+w*.25);
+        float cur=clamp(smoothstep(.3,.72,band)*top*(1.-smoothstep(.95,1.3,uv.y+w*.1))*1.6*k,0.,1.);
+        cur*=1.-.55*smoothstep(.6,0.,uv.y);
+        vec3 col=mix(c1,c2,smoothstep(.15,.85,uv.x+(w-.5)*.9));
+        col=mix(col,c3,smoothstep(.5,.85,fbm(p*1.3-tt*1.2)));
+        if(bands>0.){
+          // Bandas planas con un poco de grano en el borde, como tinta.
+          float g=(h(gl_FragCoord.xy)-.5)*.12;
+          cur=floor(clamp(cur+g,0.,.999)*bands)/(bands-1.);
+          col=mix(c1,c2,step(.5,uv.x+(w-.5)*.9));
+          col=mix(col,c3,step(.62,fbm(p*1.3-tt*1.2)));
+        }
+        vec3 o=mix(bg,col,cur*.9);
+        o+=(h(gl_FragCoord.xy+fract(t))-.5)*.03;
+        gl_FragColor=vec4(o,1.);
+      }`;
+    const mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, mk(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, frag));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = n => gl.getUniformLocation(pr, n);
+    gl.uniform3fv(u('c1'), hex(a.cols[0])); gl.uniform3fv(u('c2'), hex(a.cols[1])); gl.uniform3fv(u('c3'), hex(a.cols[2]));
+    gl.uniform3fv(u('bg'), hex(night)); gl.uniform1f(u('k'), a.k); gl.uniform1f(u('bands'), a.bands);
+    const scale = a.bands ? 0.34 : 0.5; // las bandas se ven mejor algo pixeladas, como impresas
+    canvas.style.imageRendering = a.bands ? 'pixelated' : 'auto';
+    const size = () => { canvas.width = Math.round(canvas.clientWidth * scale); canvas.height = Math.round(canvas.clientHeight * scale); gl.viewport(0, 0, canvas.width, canvas.height); gl.uniform2f(u('r'), canvas.width, canvas.height); };
+    size(); addEventListener('resize', size);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let on = false;
+    const draw = now => { gl.uniform1f(u('t'), 20 + now / 1000); gl.drawArrays(gl.TRIANGLES, 0, 3); if (on && !reduce) requestAnimationFrame(draw); };
+    new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !on) { on = true; requestAnimationFrame(draw); } else on = v; }).observe(canvas);
+    draw(performance.now());
+  }
+})();
+</script>
+</body>
+</html>

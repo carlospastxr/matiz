@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matiz · Fondos</title>
+<!--
+  fondos.html — Página de PRUEBA: mismos colores, personajes y efectos de
+  Matiz, con fondos distintos. El usuario quiere quitar el azul noche.
+
+  Qué dice la investigación (fuentes al final de la página):
+  - El brillo y la saturación influyen más en la emoción que el tono:
+    colores claros y poco saturados = agradables y tranquilos; colores muy
+    saturados = más activación (Valdez y Mehrabian 1994; Wilms y Oberfeld 2018).
+  - El azul oscuro y el gris se asocian a ánimo bajo; los tonos claros, no
+    (Manchester Color Wheel, Carruthers y cols. 2010).
+  - Para leer, el modo claro suele rendir igual o mejor; conviene ofrecer
+    oscuro a quien lo prefiera (Nielsen Norman Group).
+  - Mejor evitar blanco puro sobre negro puro: blanco roto y gris carbón.
+
+  Usa los archivos reales de la app (fx.js, matices.js, triangle.js), así que
+  la aurora, los círculos líquidos y el vaso son los de verdad.
+-->
+<script src="../js/vendor/gsap.min.js"></script>
+<script src="../js/matices.js"></script>
+<script src="../js/triangle.js"></script>
+<script src="../js/fx.js"></script>
+<style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url("../fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: "Figtree"; src: url("../fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #DEDAD4; color: #22201C; font: 16px/1.5 "Figtree", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: "Bricolage Grotesque", "Figtree", sans-serif; letter-spacing: -0.03em; line-height: 1.04; margin: 0; }
+  .serif, em { font-family: Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 22px 14px 60px; }
+  .intro h1 { font-size: 2.2rem; font-weight: 800; margin: 6px 0 8px; }
+  .intro p { margin: 0 0 6px; color: #4A453F; max-width: 64ch; }
+  .tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; padding: 10px 0; background: #DEDAD4; overflow-x: auto; }
+  .tabs a { flex: none; text-decoration: none; color: #22201C; font-weight: 750; font-size: .9rem; padding: 8px 14px; border-radius: 999px; background: #fff; }
+  .grid { display: grid; gap: 34px; margin-top: 10px; }
+  @media (min-width: 1000px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; } .tabs { display: none; } }
+
+  .pal { scroll-margin-top: 60px; }
+  .pal-head { margin-bottom: 10px; min-height: 140px; }
+  .pal-head .k { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6B655E; }
+  .pal-head h2 { font-size: 1.5rem; font-weight: 800; margin: 2px 0 4px; }
+  .pal-head p { margin: 0; font-size: .9rem; color: #4A453F; }
+  .sw { display: flex; gap: 4px; margin: 10px 0 0; }
+  .sw i { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+
+  /* ---------- El teléfono: todo sale de sus variables ---------- */
+  .phone { background: var(--bg); color: var(--ink); border-radius: 34px; overflow: hidden; box-shadow: 0 20px 50px -24px rgba(0,0,0,.45); max-width: 390px; margin: 0 auto; }
+  .stage { position: relative; isolation: isolate; overflow: hidden; background: var(--stage); color: var(--stage-ink); }
+  .aura { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+  .aura canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hero { padding: 70px 22px 0; min-height: 400px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .hero .eyebrow { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--stage-ink-2); }
+  .hero h3 { font-size: 2.6rem; font-weight: 800; margin: 10px 0 12px; }
+  .hero h3 em { color: var(--accent); }
+  .hero p { margin: 0 0 18px; color: var(--stage-ink-2); font-size: .95rem; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 12px 18px; font-weight: 750; font-size: .95rem; background: var(--btn); color: var(--btn-ink); }
+  .crowd { display: flex; gap: 4px; margin: 22px -6px 0; padding-bottom: 14px; }
+  .crowd .mz { width: 100%; height: auto; color: var(--stage-ink); }
+
+  .light { padding: 22px 16px 6px; }
+  .light .lbl { font-weight: 750; font-size: 1.05rem; margin: 0 4px 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 2px 18px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 7px 8px; border-radius: 999px; font-size: .85rem; font-weight: 700; background: var(--surface); border: 1.5px solid var(--line); color: var(--ink); }
+  .chip .mz { width: 20px; height: 20px; }
+  .chip.on { background: color-mix(in srgb, var(--c) var(--chip-mix), var(--surface)); border-color: color-mix(in srgb, var(--c) 70%, var(--surface)); }
+
+  .feel-card { display: grid; grid-template-columns: 64px minmax(0, 1fr) 54px; column-gap: 12px; align-items: center; padding: 16px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); --chip: #FF6A4D; }
+  .feel-card > .mz { width: 100%; height: auto; color: var(--ink); }
+  .feel-card .name { font-weight: 750; }
+  .feel-card .num { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 2rem; line-height: 1; letter-spacing: -0.04em; }
+  .feel-card .num small { font-family: "Figtree"; font-size: .8rem; color: var(--muted); font-weight: 650; letter-spacing: 0; }
+  .feel-card .desc { font-size: .85rem; color: var(--ink-2); line-height: 1.35; margin-top: 4px; }
+  .feel-card input { grid-column: 1 / -1; width: 100%; margin: 16px 0 0; accent-color: #FF6A4D; }
+  .gauge { width: 54px; height: 100px; touch-action: none; cursor: ns-resize; }
+  .gauge svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .gauge__glass { fill: var(--field); }
+  .gauge__rim { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  .gauge__liquid { fill: var(--chip); }
+  .gauge__back { fill: var(--chip); opacity: .35; }
+  .gauge__shine { mix-blend-mode: soft-light; }
+
+  .sum { margin: 16px; border-radius: 26px; padding: 18px 16px 18px; }
+  .sum .k { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--stage-ink-2); }
+  .sum .tri { width: 82%; margin: 4px auto 0; }
+  .triad { display: block; width: 100%; height: auto; overflow: visible; }
+  .triad-gl { position: relative; }
+  .triad-gl__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .triad-gl__labels { position: relative; }
+  .triad-gl--on .triad__mix { opacity: 0; }
+  .triad__label { font: 750 19px "Bricolage Grotesque", sans-serif; fill: var(--tri-label); }
+  .triad__c--sentir { fill: #FF7A66; } .triad__c--pensar { fill: #8A8CFF; } .triad__c--actuar { fill: #2CCB9F; }
+  .sum .count { display: flex; align-items: baseline; gap: 10px; font-family: "Bricolage Grotesque"; font-weight: 800; }
+  .sum .count .from { font-size: 1.5rem; color: var(--stage-ink-2); }
+  .sum .count .to { font-size: 3rem; line-height: 1.15; padding: 0 .04em .06em; letter-spacing: -0.05em; background: linear-gradient(120deg, var(--count-a), var(--count-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sum .count small { color: var(--stage-ink-2); font-family: "Figtree"; }
+  .nav { display: flex; justify-content: space-around; align-items: center; margin: 4px 14px 16px; padding: 10px; border-radius: 999px; background: var(--navbar); box-shadow: var(--shadow); }
+  .nav span { width: 34px; height: 6px; border-radius: 6px; background: var(--line); }
+  .nav b { width: 46px; height: 46px; border-radius: 50%; background: #FF7A66; display: grid; place-items: center; color: #fff; font-size: 1.5rem; line-height: 1; }
+
+  .src { margin-top: 40px; font-size: .85rem; color: #4A453F; }
+  .src a { color: #22201C; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="intro">
+    <h1>Mismos colores, <span class="serif">otros fondos</span></h1>
+    <p>Los personajes, la tríada, la aurora y el vaso son los de la app, sin cambiar sus colores. Solo cambia el fondo: el azul noche actual, dos claros y uno oscuro sin azul.</p>
+  </header>
+  <nav class="tabs" aria-label="Fondos"><a href="#f0">Actual</a><a href="#f1">1 · Amanecer</a><a href="#f2">2 · Cielo</a><a href="#f3">3 · Carbón</a></nav>
+  <div class="grid" id="grid"></div>
+  <p class="src">Fuentes: <a href="https://pubmed.ncbi.nlm.nih.gov/7996122/">Valdez y Mehrabian (1994)</a> ·
+    <a href="https://pubmed.ncbi.nlm.nih.gov/28612080/">Wilms y Oberfeld (2018)</a> ·
+    <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2829580/">Manchester Color Wheel (2010)</a> ·
+    <a href="https://www.nngroup.com/articles/dark-mode/">Nielsen Norman Group: modo oscuro</a> ·
+    <a href="https://www.printmag.com/?p=767405">Rediseño de Headspace</a></p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const THEMES = [
+    { id: 'f0', k: 'Ahora', name: 'Azul noche', tone: 'deep',
+      note: 'El fondo oscuro actual: azul violáceo, el que sigue al modo oscuro del móvil. El azul oscuro se asocia con el ánimo bajo.',
+      aura: 1, colors: '#8A8CFF,#2CCB9F,#FF7A66',
+      v: { bg: '#100E18', surface: '#1A1726', field: '#221E31', ink: '#F6F1E8', 'ink-2': '#D2CADF', muted: '#9D94AF', line: '#2C2740',
+        stage: '#08070E', 'stage-ink': '#F6F1E8', 'stage-ink-2': '#BDB4CC', accent: '#FF9D8C', btn: '#F6F1E8', 'btn-ink': '#1A1626',
+        'tri-label': '#fff', 'count-a': '#FF9D8C', 'count-b': '#6FE7C4', navbar: '#1A1726', shadow: '0 10px 30px -12px rgba(0,0,0,.6)', 'chip-mix': '35%' } },
+    { id: 'f1', k: 'Claro cálido', name: 'Amanecer', tone: 'light',
+      note: 'Blanco roto cálido y una aurora en acuarela, muy suave. Es la luz de primera hora: tranquila, clara y nada fría. Texto en gris carbón, no negro puro.',
+      aura: .5, colors: '#FFB09E,#9FA1FF,#7FE0C2',
+      v: { bg: '#FBF7F2', surface: '#FFFFFF', field: '#F3EDE5', ink: '#2B2724', 'ink-2': '#5A534C', muted: '#8A8178', line: '#ECE4D9',
+        stage: '#FCF1E8', 'stage-ink': '#2B2724', 'stage-ink-2': '#6A625A', accent: '#E0604C', btn: '#2B2724', 'btn-ink': '#FBF7F2',
+        'tri-label': '#2B2724', 'count-a': '#E0604C', 'count-b': '#15A07D', navbar: '#FFFFFF', shadow: '0 1px 2px rgba(43,39,36,.04), 0 10px 30px -14px rgba(43,39,36,.18)', 'chip-mix': '22%' } },
+    { id: 'f2', k: 'Claro fresco', name: 'Cielo', tone: 'light',
+      note: 'Un blanco con un toque de azul cielo y salvia. Los tonos claros de azul y verde son los más relajantes y no se asocian al ánimo bajo, a diferencia del azul oscuro.',
+      aura: .65, colors: '#9FD8E6,#A8E6CC,#FFC2B4',
+      v: { bg: '#F4F7F8', surface: '#FFFFFF', field: '#E9EFF1', ink: '#24303A', 'ink-2': '#4E5C66', muted: '#7D8A93', line: '#E1E8EB',
+        stage: '#EAF3F5', 'stage-ink': '#24303A', 'stage-ink-2': '#56656F', accent: '#D9604E', btn: '#24303A', 'btn-ink': '#F4F7F8',
+        'tri-label': '#24303A', 'count-a': '#D9604E', 'count-b': '#139C7A', navbar: '#FFFFFF', shadow: '0 1px 2px rgba(36,48,58,.04), 0 10px 30px -14px rgba(36,48,58,.16)', 'chip-mix': '22%' } },
+    { id: 'f3', k: 'Oscuro sin azul', name: 'Carbón', tone: 'deep',
+      note: 'Para quien prefiere el modo oscuro: gris carbón cálido, como la madera quemada, en vez de azul. Los colores de la app destacan igual, pero el fondo es neutro y no enfría.',
+      aura: .85, colors: '#FF9F8C,#9FA1FF,#5FE0BC',
+      v: { bg: '#171513', surface: '#221F1C', field: '#2D2925', ink: '#F3EEE7', 'ink-2': '#D1C9BE', muted: '#9E958A', line: '#36312B',
+        stage: '#0F0E0D', 'stage-ink': '#F3EEE7', 'stage-ink-2': '#BDB4A8', accent: '#FFAA98', btn: '#F3EEE7', 'btn-ink': '#171513',
+        'tri-label': '#fff', 'count-a': '#FFAA98', 'count-b': '#6FE7C4', navbar: '#221F1C', shadow: '0 10px 30px -12px rgba(0,0,0,.6)', 'chip-mix': '32%' } }
+  ];
+
+  const grid = document.getElementById('grid');
+  THEMES.forEach(t => {
+    const style = Object.entries(t.v).map(([k, v]) => `--${k}:${v}`).join(';');
+    const crowd = ['enfado', 'tristeza', 'calma', 'miedo', 'verguenza', 'rechazo'].map((id, i) =>
+      Matices.char(id, { intensity: [6, 6, 0, 6, 4, 5][i], arms: i === 2 })).join('');
+    const chips = [['Enfado', 'enfado', 1], ['Tristeza', 'tristeza', 0], ['Miedo', 'miedo', 1], ['Vergüenza', 'verguenza', 0], ['Rechazo', 'rechazo', 0], ['Calma', 'calma', 1]]
+      .map(([n, id, on]) => `<span class="chip${on ? ' on' : ''}" style="--c:${Matices.COLORS[id]}">${Matices.char(id, { legs: false, intensity: 5 })}${n}</span>`).join('');
+    const sw = [t.v.bg, t.v.surface, t.v.stage, t.v.ink].map(c => `<i style="background:${c}"></i>`).join('');
+    const el = document.createElement('section');
+    el.className = 'pal'; el.id = t.id;
+    el.innerHTML = `
+      <div class="pal-head"><span class="k">${t.k}</span><h2>${t.name}</h2><p>${t.note}</p><div class="sw">${sw}</div></div>
+      <div class="phone" style="${style}">
+        <div class="stage hero">
+          <div class="aura" data-colors="${t.colors}" data-strength="${t.aura}"></div>
+          <span class="eyebrow">Buenas tardes</span>
+          <h3>Lo que sientes tiene <em>matices</em>.</h3>
+          <p>Cuéntalo, descubre qué pensamiento hay detrás y encuentra otra forma de mirarlo.</p>
+          <span><span class="btn">Empezar un registro →</span></span>
+          <div class="crowd">${crowd}</div>
+        </div>
+        <div class="light">
+          <div class="chips">${chips}</div>
+          <p class="lbl">¿Con cuánta intensidad?</p>
+          <div class="feel-card">
+            ${Matices.char('enfado', { intensity: 7 })}
+            <div><div class="name">Enfado</div><div class="num" data-out>7<small>/10</small></div><div class="desc">Malestar ante algo que sientes injusto.</div></div>
+            <div class="gauge" data-gauge aria-hidden="true"></div>
+            <input type="range" min="0" max="10" value="7" aria-label="Intensidad del enfado">
+          </div>
+        </div>
+        <div class="stage sum">
+          <div class="aura" data-colors="${t.colors}" data-strength="${t.aura * .8}"></div>
+          <span class="k">El cambio</span>
+          <div class="tri"><div class="triad-gl" data-meta-triad data-halo="${t.tone === 'light' ? .15 : 1}"><div class="triad-gl__labels">${TriTriangle.svg({ size: { sentir: .35, pensar: .85, actuar: .85 }, tone: t.tone })}</div></div></div>
+          <div class="count"><span class="from">7</span><span>→</span><span class="to">3</span><small>/10</small></div>
+        </div>
+        <div class="nav"><span></span><span></span><b>+</b><span></span><span></span></div>
+      </div>`;
+    grid.appendChild(el);
+  });
+  // Los mismos efectos que la app: aurora, tríada líquida y vaso.
+  MatizFx.mount(document.body, TriTriangle);
+  document.querySelectorAll('[data-meta-triad]').forEach(b => b._fx && b._fx.set({ sentir: .35, pensar: .85, actuar: .85 }));
+})();
+</script>
+</body>
+</html>
