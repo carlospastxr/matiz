@@ -43,6 +43,20 @@ window.TriTriangle = (function () {
 
   function radiusFor(v) { return 46 + 52 * Math.max(0, Math.min(1, v)); }
 
+  // Centro (P) y radio (r) de cada círculo según su tamaño relativo.
+  // Lo usan el SVG y la tríada líquida de fx.js, para que coincidan.
+  function layout(size) {
+    size = size || {};
+    const r = {}, P = {};
+    KEYS.forEach(k => {
+      r[k] = radiusFor(size[k] == null ? 1 : size[k]);
+      // Un círculo que encoge se acerca al centro, para seguir tocando a los otros dos.
+      const t = 1 - (RAD - (98 - r[k]) * 0.75) / RAD;
+      P[k] = { x: C[k].x + (CX - C[k].x) * t, y: C[k].y + (CY - C[k].y) * t };
+    });
+    return { r, P };
+  }
+
   /**
    * opts.size    { sentir: 0-1, ... } tamaño relativo de cada círculo (por defecto 1)
    * opts.subs    { sentir: 'Enfado 8/10', ... } dato bajo cada etiqueta
@@ -54,13 +68,7 @@ window.TriTriangle = (function () {
     const size = opts.size || {};
     const subs = opts.subs || {};
     const tone = opts.tone || 'light';
-    const r = {}, P = {};
-    KEYS.forEach(k => {
-      r[k] = radiusFor(size[k] == null ? 1 : size[k]);
-      // Un círculo que encoge se acerca al centro, para seguir tocando a los otros dos.
-      const t = 1 - (RAD - (98 - r[k]) * 0.75) / RAD;
-      P[k] = { x: C[k].x + (CX - C[k].x) * t, y: C[k].y + (CY - C[k].y) * t };
-    });
+    const { r, P } = layout(size);
 
     const circles = KEYS.map(k =>
       `<circle class="triad__c triad__c--${k}" cx="${P[k].x.toFixed(1)}" cy="${P[k].y.toFixed(1)}" r="${r[k].toFixed(1)}"/>`
@@ -154,5 +162,5 @@ window.TriTriangle = (function () {
     return `<svg class="shape${cls ? ' ' + cls : ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="${s.d}"${s.round ? ' stroke="currentColor" stroke-width="5" stroke-linejoin="round"' : ''} fill="currentColor"/></svg>`;
   }
 
-  return { svg, mini, icon, shape };
+  return { svg, mini, icon, shape, layout };
 })();

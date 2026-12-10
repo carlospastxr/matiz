@@ -16,6 +16,7 @@
   const S = window.TriStore;
   const T = window.TriTriangle;
   const M = window.Matices;
+  const FX = window.MatizFx;   // efectos de movimiento (js/fx.js)
   const main = document.getElementById('main');
 
   /* =================================================================
@@ -44,6 +45,8 @@
   }
   // Personaje (matiz) de la familia de una emoción.
   function famIdOf(name) { const f = familyOf(name); return f ? f.id : 'calma'; }
+  // Color en hexadecimal (para la aurora, que se dibuja con WebGL).
+  function auraColorOf(name) { return M.COLORS[famIdOf(name)] || '#8A8CFF'; }
   function charOf(name, intensity, opts) {
     return M.char(famIdOf(name), Object.assign({ intensity }, opts || {}));
   }
@@ -209,6 +212,10 @@
         <div class="scale__ends"><span>${o.ends[0]}</span><span>${o.ends[1]}</span></div>
       </div>`;
   }
+
+  // Vaso de intensidad: fx.js lo dibuja y lo une a la barra de su tarjeta.
+  // Es decorativo para los lectores de pantalla: la barra sigue siendo el control.
+  function gaugeHtml() { return '<div class="gauge" data-gauge aria-hidden="true"></div>'; }
 
   function chip(label, pressed, act, color) {
     const def = D.definitions[label];
@@ -467,6 +474,7 @@
           desc: D.definitions[e.name],
           ends: ['Muy leve', 'Muy intensa']
         })}
+        ${gaugeHtml()}
       </div>`).join('');
 
     return `
@@ -664,6 +672,7 @@
           attr: `data-after="${esc(e.name)}"`,
           ends: ['Muy leve', 'Muy intensa']
         })}
+        ${gaugeHtml()}
       </div>`).join('');
 
     return `
@@ -762,6 +771,7 @@
     stopDictation();
     main.innerHTML = renderFlow();
     main.firstElementChild.style.animation = 'none';
+    FX.mount(main, T);
     window.scrollTo(0, y);
     if (key) { const el = main.querySelector(key); if (el) el.focus({ preventScroll: true }); }
   }
@@ -773,18 +783,25 @@
       draft.situation = draft.story.trim();
       draft.ui.prefilled = true;
     }
+    if (stepping) return;
     const forward = n >= draft.step;
     draft.step = Math.max(0, Math.min(STEPS.length - 1, n));
     enterStep(draft);
     persistDraft(true);
-    main.innerHTML = renderFlow();
-    // Al avanzar, el paso entra desde la derecha; al volver, desde la izquierda.
-    main.firstElementChild.classList.add(forward ? 'enter-forward' : 'enter-back');
-    window.scrollTo(0, 0);
-    const h = main.querySelector('h1');
-    if (h) h.focus({ preventScroll: true });
-    enhance();
+    // Lo de ahora sale y, cuando ha salido, entra el paso nuevo (fx.js).
+    stepping = true;
+    FX.leave(main.querySelector('.flow')).then(() => {
+      stepping = false;
+      main.innerHTML = renderFlow();
+      FX.scrollTop();
+      // Sin GSAP (o con «reducir movimiento»), la entrada sencilla de CSS.
+      if (!FX.enter(main.firstElementChild)) main.firstElementChild.classList.add(forward ? 'enter-forward' : 'enter-back');
+      const h = main.querySelector('h1');
+      if (h) h.focus({ preventScroll: true });
+      enhance();
+    });
   }
+  let stepping = false;
 
   /* ---------- Animación del cambio ----------
    * En el resumen, la tríada grande pasa del "antes" al "después": el
@@ -792,6 +809,7 @@
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function enhance() {
+    FX.mount(main, T);
     main.querySelectorAll('[data-shift]').forEach(playShift);
     setupScrollFx();
   }
@@ -860,33 +878,47 @@
     run();
   }
 
+  /* Antes → después: el personaje se calma, el círculo de Sentir encoge,
+   * la cifra cuenta hacia atrás y la aurora pasa del color de la emoción
+   * al verde de la calma. Empieza cuando el bloque se ve en pantalla. */
   function playShift(box) {
     const from = Number(box.dataset.from), to = Number(box.dataset.to);
-    const art = box.querySelector('.shift__art');
+    const labels = box.querySelector('.triad-gl__labels');
     const num = box.querySelector('[data-shift-num]');
     const ch = box.querySelector('[data-shift-char]');
-    let lastChar = null;
+    const who = box.querySelector('[data-shift-who]');
+    const meta = box.querySelector('[data-meta-triad]');
+    const aura = box.querySelector('.aura');
+    let lastChar = null, lastLabels = null;
     const draw = v => {
-      art.innerHTML = T.svg({ size: { sentir: v / 10, pensar: 0.85, actuar: 0.85 }, tone: 'deep', label: box.dataset.label });
+      const size = { sentir: v / 10, pensar: 0.85, actuar: 0.85 };
+      if (meta && meta._fx) meta._fx.set(size);
+      // Los textos de la tríada se recolocan en pasos de medio punto.
+      const half = Math.round(v * 2) / 2;
+      if (half !== lastLabels) { lastLabels = half; labels.innerHTML = T.svg({ size, tone: 'deep', label: box.dataset.label }); }
       if (num) num.textContent = Math.round(v);
-      // La cara del personaje se suaviza a la vez (en pasos de medio punto).
-      const step = Math.round(v * 2) / 2;
-      if (ch && step !== lastChar) { lastChar = step; ch.innerHTML = charOf(box.dataset.name, step); }
+      if (ch && half !== lastChar) { lastChar = half; ch.innerHTML = charOf(box.dataset.name, half); }
     };
-    if (reduceMotion || from === to) { draw(to); return; }
+    const done = () => { box.classList.add('is-done'); if (to < from) confetti(box.querySelector('.confetti')); };
+    if (reduceMotion || from === to || !FX.gsap) { draw(to); if (who) who.textContent = 'Después'; return; }
     draw(from);
-    const delay = 800, dur = 2200;
-    let start = null;
-    const ease = t => 1 - Math.pow(1 - t, 3);
-    const frame = ts => {
-      if (!box.isConnected) return;
-      if (start == null) start = ts + delay;
-      const t = Math.max(0, Math.min(1, (ts - start) / dur));
-      draw(from + (to - from) * ease(t));
-      if (t < 1) requestAnimationFrame(frame);
-      else { box.classList.add('is-done'); if (to < from) confetti(box.querySelector('.confetti')); }
-    };
-    requestAnimationFrame(frame);
+    const G = FX.gsap;
+    const st = { v: from };
+    const calm = ['#2CCB9F', '#8A8CFF', '#5FE0BC'];
+    const io = new IntersectionObserver(es => {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      const tl = G.timeline({ delay: 0.5, onComplete: done });
+      if (who) {
+        tl.to(who, { opacity: 0, filter: 'blur(6px)', duration: 0.35 })
+          .add(() => { who.textContent = 'Después'; })
+          .to(who, { opacity: 1, filter: 'blur(0px)', duration: 0.5 });
+      }
+      tl.to(st, { v: to, duration: 2.6, ease: 'power2.inOut', onUpdate: () => { if (box.isConnected) draw(st.v); } }, '<')
+        .to(ch, { y: -6, duration: 1.3, ease: 'sine.inOut', yoyo: true, repeat: 1 }, '<')
+        .add(() => { if (to < from && aura && aura._fx && aura._fx.to) aura._fx.to(calm, 2.6); }, '<');
+    }, { threshold: 0.35 });
+    io.observe(box);
   }
 
   // Una pequeña celebración cuando la emoción baja (Gentler Streak).
@@ -1001,10 +1033,13 @@
     return `
       <section class="shift" data-shift data-from="${m.intensity}" data-to="${toVal}" data-name="${esc(m.name)}"
         data-label="${esc(m.name)}: de ${m.intensity} a ${toVal} sobre 10">
-        <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="aura" aria-hidden="true" data-colors="${auraColorOf(m.name)},#8A8CFF,#FF7A66"><i></i><i></i><i></i></div>
         <div class="shift__stage">
+          <span class="shift__who" data-shift-who aria-hidden="true">Antes</span>
           <div class="shift__char" data-shift-char aria-hidden="true">${charOf(m.name, toVal)}</div>
-          <div class="shift__art">${T.svg({ size: { sentir: toVal / 10, pensar: 0.85, actuar: 0.85 }, tone: 'deep' })}</div>
+          <div class="shift__art">
+            <div class="triad-gl" data-meta-triad><div class="triad-gl__labels">${T.svg({ size: { sentir: toVal / 10, pensar: 0.85, actuar: 0.85 }, tone: 'deep' })}</div></div>
+          </div>
         </div>
         <div class="confetti" aria-hidden="true"></div>
         <div class="shift__text">
@@ -1553,16 +1588,18 @@
           <h2>Respira un momento</h2>
           <div class="breath" data-breath>
             <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
-            <p class="muted" style="margin:0">Inspira durante 4 segundos, mantén 2 y suelta el aire despacio durante 6. Alargar la exhalación ayuda al cuerpo a calmarse.</p>
-            <div class="breath__stage" aria-hidden="true">
-              <div class="breath__ring"></div>
-              <div class="breath__circle"></div>
-              <div class="breath__char">${M.char('calma', { legs: false })}</div>
-              <span class="breath__label is-idle" data-breath-label>Cuando quieras</span>
-            </div>
-            <p class="visually-hidden" aria-live="assertive" data-breath-live></p>
-            <button type="button" class="btn btn--primary" data-act="breath">Empezar</button>
-            <p class="muted" style="margin:10px 0 0;font-size:.85rem" data-breath-count></p>
+            <p class="muted" style="margin:0">Mantén pulsado el círculo mientras inspiras, unos 4 segundos. Suelta y deja salir el aire despacio, unos 6. Alargar la exhalación ayuda al cuerpo a calmarse.</p>
+            <button type="button" class="breath__stage breath__hold" data-breath-hold aria-label="Mantén pulsado para inspirar y suelta para espirar" aria-describedby="breath-say">
+              <svg class="breath__prog" viewBox="0 0 240 240" aria-hidden="true">
+                <circle cx="120" cy="120" r="116" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="4"/>
+                <circle class="breath__prog-ring" cx="120" cy="120" r="116" fill="none" stroke="#8FF0D2" stroke-width="4" stroke-linecap="round" stroke-dasharray="728.8" stroke-dashoffset="728.8"/>
+              </svg>
+              <span class="breath__circle" aria-hidden="true"></span>
+              <span class="breath__char" aria-hidden="true">${M.char('calma', { legs: false })}</span>
+              <span class="breath__label" data-breath-label aria-hidden="true">Mantén</span>
+            </button>
+            <p class="breath__say" id="breath-say" aria-live="polite" data-breath-say>Mantén pulsado e inspira</p>
+            <p class="muted" style="margin:6px 0 0;font-size:.85rem" data-breath-count></p>
           </div>
         </section>
 
@@ -1611,7 +1648,7 @@
           </div>
         </div>
 
-        <p class="footer-note">Matiz · versión 3.0<br>Herramienta de apoyo basada en la terapia cognitivo-conductual. No sustituye la atención de un profesional.</p>
+        <p class="footer-note">Matiz · versión 3.2<br>Herramienta de apoyo basada en la terapia cognitivo-conductual. No sustituye la atención de un profesional.</p>
       </div>`;
   }
 
@@ -1697,7 +1734,7 @@
       const on = a.dataset.nav === name || (name === 'registro' && a.dataset.nav === 'historial');
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    window.scrollTo(0, 0);
+    FX.scrollTop();
     const h = main.querySelector('h1');
     if (h) h.focus({ preventScroll: true });
   }
@@ -1716,7 +1753,7 @@
     if (el.hasAttribute('data-scroll')) {
       ev.preventDefault();
       const target = document.querySelector(el.getAttribute('href'));
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (target) FX.scrollToEl(target);
       return;
     }
 
@@ -1776,7 +1813,11 @@
         if (!empty) toast('Tu registro queda guardado como borrador');
         break;
       }
-      case 'flow-save': saveDraftAsEntry(); break;
+      case 'flow-save':
+        // El check salta y, un instante después, se guarda.
+        if (FX.animate) { FX.springCheck(el); el.disabled = true; setTimeout(saveDraftAsEntry, 450); }
+        else saveDraftAsEntry();
+        break;
 
       /* --- Resto de pantallas --- */
       case 'onb-next': onbStep = Math.min(2, onbStep + 1); route(); break;
@@ -1848,7 +1889,8 @@
       const v = Number(el.value);
       el.style.setProperty('--pct', (v / Number(el.max)) * 100 + '%');
       const out = el.closest('.scale').querySelector('[data-out]');
-      out.innerHTML = v + `<small>${el.max === '100' ? '%' : '/10'}</small>`;
+      // Si hay vaso, la cifra la cuenta el vaso (sube o baja con el líquido).
+      if (!out.dataset.gaugeOut) out.innerHTML = v + `<small>${el.max === '100' ? '%' : '/10'}</small>`;
     }
 
     if (el.dataset.emo || el.dataset.after) {
