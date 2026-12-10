@@ -737,7 +737,7 @@
         <div class="care-slot">${showCare ? careBanner() : ''}</div>
 
         <div class="flow-intro">
-          <span class="phase ${vClass}">${step.stop}<span class="visually-hidden">, </span><span class="phase__v">${where}</span></span>
+          <span class="phase phase--liq ${vClass}"><span class="liq liq--mini" data-liquid="mini" data-focus="${step.vertex.join(',')}" aria-hidden="true"></span>${step.stop}<span class="visually-hidden">, </span><span class="phase__v">${where}</span></span>
           <h1 tabindex="-1">${step.title}</h1>
           <p class="flow-intro__text">${step.intro}</p>
           <div class="flow-buddy" aria-hidden="true">${buddy}</div>
@@ -856,12 +856,16 @@
           steps.forEach((s, i) => s.classList.toggle('is-on', i === ch));
           art.classList.remove('lit-sentir', 'lit-pensar', 'lit-actuar');
           if (ch < 3) art.classList.add('lit-' + ['sentir', 'pensar', 'actuar'][ch]);
+          if (triadSlot._fx) triadSlot._fx.focus(ch < 3 ? ['sentir', 'pensar', 'actuar'][ch] : '');
         }
         const inten = ch < 3 ? 8 : Math.round((8 - 5 * Math.min(1, local * 1.6)) * 2) / 2;
         if (inten !== lastInt) {
           lastInt = inten;
           charSlot.innerHTML = M.char('enfado', { intensity: inten, arms: true });
-          triadSlot.innerHTML = T.svg({ tone: 'light', size: { sentir: inten / 10, pensar: 0.85, actuar: 0.85 }, subs: { sentir: `Enfado ${String(inten).replace('.', ',')}/10` } });
+          if (triadSlot._fx) {
+            triadSlot._fx.scale('sentir', 0.6 + inten * 0.05);
+            triadSlot._fx.sub('sentir', `Enfado ${String(inten).replace('.', ',')}/10`);
+          }
         }
       }
       revealWords.forEach(([p, ws]) => {
@@ -1091,7 +1095,7 @@
         <p class="lead">Un espacio para parar un momento, entender lo que sientes y encontrar otra forma de mirarlo.</p>
         <p class="muted">Un matiz es un tono de color, y también un pequeño cambio en cómo ves las cosas. Cada emoción tiene aquí su propio personaje, y su cara cambia según lo intensa que sea.</p>`,
       `
-        <div class="onb-art"><div style="width:min(70vw,260px)">${T.svg({ tone: 'light' })}</div></div>
+        <div class="onb-art"><div class="onb-liq liq" data-liquid="play" aria-hidden="true"><span class="liq__hint">Arrastra un círculo</span></div></div>
         ${dots}
         <h1 tabindex="-1">Sentir, pensar y actuar están conectados</h1>
         <p class="lead">Ante lo que te pasa, aparece una emoción. Con ella llega un pensamiento, y los dos te empujan a actuar de una manera.</p>
@@ -1174,7 +1178,7 @@
           <h2 class="story-scroll__title" id="story-scroll-title">Así funciona <span class="serif">el triángulo</span></h2>
           <div class="story-scroll__art lit-sentir" data-story-art>
             <div class="story-scroll__char" data-story-char aria-hidden="true">${M.char('enfado', { intensity: 8, arms: true })}</div>
-            <div data-story-triad>${T.svg({ tone: 'light', size: { sentir: 0.8, pensar: 0.85, actuar: 0.85 }, subs: { sentir: 'Enfado 8/10' } })}</div>
+            <div class="story-liq liq" data-liquid="story" data-focus="sentir" data-story-triad aria-hidden="true"></div>
           </div>
           <ol class="story-scroll__steps">
             ${STORY.map((s, i) => `
@@ -1229,6 +1233,9 @@
               <a class="btn btn--light" href="#/nuevo" data-act="new-entry">${d ? 'Empezar uno nuevo' : 'Empezar un registro'} ${I.right}</a>
               <a class="btn btn--glass" href="#como-funciona" data-scroll>Cómo funciona</a>
             </div>
+          </div>
+          <div class="hero-x__art liq" data-liquid="play" aria-hidden="true">
+            <span class="liq__hint">Arrastra un círculo</span>
           </div>
           ${crowd()}
         </section>
@@ -1648,7 +1655,7 @@
           </div>
         </div>
 
-        <p class="footer-note">Matiz · versión 3.2<br>Herramienta de apoyo basada en la terapia cognitivo-conductual. No sustituye la atención de un profesional.</p>
+        <p class="footer-note">Matiz · versión 3.3<br>Herramienta de apoyo basada en la terapia cognitivo-conductual. No sustituye la atención de un profesional.</p>
       </div>`;
   }
 

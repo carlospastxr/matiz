@@ -11,6 +11,7 @@
  * Qué hay:
  *   1. Aurora         fondos de noche (.aura) con auroras en movimiento lento
  *   2. Tríada líquida los tres círculos del resumen se funden como líquido
+ *   2b. Tríada viva   portada, «Así funciona», bienvenida y pasos: flotan y se arrastran
  *   3. Vaso           la intensidad 0-10 como un líquido que se agita
  *   4. Respirar       mantener pulsado para inspirar, soltar para espirar
  *   5. Pasos          el contenido sale y entra escalonado; el título se enfoca
@@ -231,6 +232,167 @@ window.MatizFx = (function () {
     ro.observe(canvas);
     box._fx = { set(s) { sizes = Object.assign({}, sizes, s); if (reduce) ctl.redraw(); } };
     track(box, () => { ctl.stop(); ro.disconnect(); P.destroy(); });
+    return box._fx;
+  }
+
+  /* =================================================================
+   * 2b. Tríada viva (la del borrador «Los tres círculos, líquidos»)
+   * Tres bolas que flotan, se funden donde se tocan y se pueden arrastrar
+   * con el dedo: al soltarlas vuelven a su sitio con un rebote.
+   *   <div class="liq" data-liquid="play|story|mini" data-focus="pensar">
+   *   play  → portada y bienvenida: flotan y se arrastran
+   *   story → «Así funciona»: flotan, sin arrastrar (no estorba al scroll)
+   *   mini  → el puntito de cada paso: la bola del paso crece
+   * box._fx.focus('pensar'), .scale('sentir', 0.7), .sub('sentir', 'Enfado 8/10')
+   * ================================================================= */
+  const LIQ_KEYS = ['sentir', 'pensar', 'actuar'];
+  const LIQ_NAMES = { sentir: 'Sentir', pensar: 'Pensar', actuar: 'Actuar' };
+  let lastMini = null; // la mini recuerda el paso anterior para animar el cambio
+
+  function liquidTriad(box, T) {
+    if (box._fx) return box._fx;
+    const mode = box.dataset.liquid || 'play';
+    const mini = mode === 'mini';
+    const canDrag = mode === 'play' && !reduce;
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    box.prepend(canvas);
+    const P = glProgram(canvas, META);
+    if (!P) {
+      canvas.remove();
+      if (!mini && T) box.insertAdjacentHTML('afterbegin', T.svg({ tone: 'light' }));
+      box.classList.add('liq--flat');
+      return (box._fx = { focus() {}, scale() {}, sub() {} });
+    }
+    box.classList.add('liq--on');
+    const { gl, u } = P;
+    LIQ_KEYS.forEach((k, i) => gl.uniform3fv(u('c' + i), rgb(META_COLORS[k])));
+    const themeHalo = parseFloat(getComputedStyle(box).getPropertyValue('--meta-halo'));
+    gl.uniform1f(u('hk'), mini ? 0 : (isNaN(themeHalo) ? 1 : themeHalo));
+
+    // Etiquetas en HTML que siguen a cada bola.
+    const labels = {};
+    if (!mini) LIQ_KEYS.forEach(k => {
+      const s = document.createElement('span');
+      s.className = 'liq__lbl';
+      s.setAttribute('aria-hidden', 'true');
+      s.innerHTML = `${LIQ_NAMES[k]}<small></small>`;
+      box.appendChild(s);
+      labels[k] = s;
+    });
+
+    // Tamaño de cada bola: «objetivo» y «actual» (se acerca poco a poco).
+    const focusOf = f => {
+      const on = String(f || '').split(',').filter(Boolean);
+      const o = {};
+      LIQ_KEYS.forEach(k => { o[k] = !on.length || on.length === 3 ? 1 : on.includes(k) ? (mini ? 1.28 : 1.14) : (mini ? 0.72 : 0.86); });
+      return o;
+    };
+    const extra = { sentir: 1, pensar: 1, actuar: 1 };
+    let target = focusOf(box.dataset.focus);
+    let cur = mini && lastMini ? focusOf(lastMini) : Object.assign({}, target);
+    if (mini) lastMini = box.dataset.focus || '';
+    const pop = { sentir: 0, pensar: 0, actuar: 0 }; // rebote al tocar
+
+    let W = 1, H = 1, dpr = 1;
+    function size() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform1f(u('px'), dpr);
+    }
+    // Sitio de reposo de cada bola: las esquinas de un triángulo que gira y respira un poco.
+    function home(i, t) {
+      const m = Math.min(W, H);
+      const R = m * (mini ? 0.25 : 0.225);
+      const cx = W / 2, cy = H / 2 + R * 0.12;
+      const sway = reduce || mini ? 0 : Math.sin(t * 0.35) * 0.16;
+      const a = -Math.PI / 2 - i * (Math.PI * 2 / 3) + sway;
+      const br = reduce ? 1 : 1 + Math.sin(t * 0.8 + i * 2.1) * (mini ? 0.03 : 0.07);
+      return [cx + Math.cos(a) * R * br, cy + Math.sin(a) * R * br];
+    }
+    const balls = LIQ_KEYS.map(() => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0 }));
+    size();
+    balls.forEach((b, i) => { [b.x, b.y] = home(i, performance.now() / 1000); });
+
+    // Arrastrar con el dedo o el ratón.
+    let grab = -1, gx = 0, gy = 0, moved = 0;
+    const pos = (x, y) => { const rc = canvas.getBoundingClientRect(); return [x - rc.left, y - rc.top]; };
+    const hit = (x, y) => {
+      let best = -1, bd = 1e9;
+      balls.forEach((b, i) => { const d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = i; } });
+      return bd < balls[best].r * 1.25 ? best : -1;
+    };
+    const onTouch = e => { // en el móvil, si el dedo cae en una bola, no mueve la página
+      const t = e.touches[0];
+      if (t && hit(...pos(t.clientX, t.clientY)) >= 0) e.preventDefault();
+    };
+    const onDown = e => {
+      const [x, y] = pos(e.clientX, e.clientY);
+      const i = hit(x, y);
+      if (i < 0) return;
+      grab = i; gx = x; gy = y; moved = 0;
+      try { box.setPointerCapture(e.pointerId); } catch (_) {}
+      box.classList.add('is-grab', 'is-touched');
+    };
+    const onMove = e => {
+      const [x, y] = pos(e.clientX, e.clientY);
+      if (grab >= 0) {
+        // La bola no sale del recuadro (si no, se vería cortada).
+        const m = balls[grab].r * 0.95;
+        const nx = clamp(x, m, W - m), ny = clamp(y, m, H - m);
+        moved += Math.hypot(nx - gx, ny - gy); gx = nx; gy = ny;
+      }
+      else if (e.pointerType === 'mouse') box.style.cursor = hit(x, y) >= 0 ? 'grab' : '';
+    };
+    const onUp = () => {
+      if (grab >= 0 && moved < 6) pop[LIQ_KEYS[grab]] = 1; // un toque: la bola late
+      grab = -1; box.classList.remove('is-grab');
+    };
+    if (canDrag) {
+      box.addEventListener('touchstart', onTouch, { passive: false });
+      box.addEventListener('pointerdown', onDown);
+      box.addEventListener('pointermove', onMove);
+      box.addEventListener('pointerup', onUp);
+      box.addEventListener('pointercancel', onUp);
+    }
+
+    let last = performance.now();
+    const draw = now => {
+      const dt = Math.min(0.033, Math.max(0, (now - last) / 1000)); last = now;
+      const t = now / 1000;
+      const base = Math.min(W, H) * (mini ? 0.2 : 0.18);
+      balls.forEach((b, i) => {
+        const k = LIQ_KEYS[i];
+        cur[k] += (target[k] * extra[k] - cur[k]) * (reduce ? 1 : Math.min(1, dt * 5));
+        pop[k] = Math.max(0, pop[k] - dt * 2.2);
+        const bounce = Math.sin(pop[k] * Math.PI * 3) * pop[k] * 0.12;
+        b.r = base * cur[k] * (1 + bounce);
+        const [hx, hy] = grab === i ? [gx, gy] : home(i, t);
+        if (reduce) { b.x = hx; b.y = hy; }
+        else {
+          const sk = grab === i ? 260 : 55, damp = grab === i ? 22 : 6.5;
+          b.vx += ((hx - b.x) * sk - b.vx * damp) * dt; b.vy += ((hy - b.y) * sk - b.vy * damp) * dt;
+          b.x += b.vx * dt; b.y += b.vy * dt;
+        }
+        gl.uniform3f(u('b' + i), b.x * dpr, (H - b.y) * dpr, b.r * dpr);
+        if (labels[k]) labels[k].style.transform = `translate(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px) translate(-50%, -50%)`;
+      });
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    const ctl = loop(box, draw);
+    const ro = new ResizeObserver(() => { size(); ctl.redraw(); });
+    ro.observe(canvas);
+    box._fx = {
+      focus(f) { target = focusOf(f); if (reduce) ctl.redraw(); },
+      scale(k, s) { extra[k] = s; if (reduce) ctl.redraw(); },
+      sub(k, text) { if (labels[k]) labels[k].querySelector('small').textContent = text || ''; }
+    };
+    track(box, () => {
+      ctl.stop(); ro.disconnect(); P.destroy();
+      box.removeEventListener('touchstart', onTouch);
+    });
     return box._fx;
   }
 
@@ -458,9 +620,10 @@ window.MatizFx = (function () {
     sweep(false);
     root.querySelectorAll('.aura').forEach(aurora);
     root.querySelectorAll('[data-meta-triad]').forEach(b => metaTriad(b, T));
+    root.querySelectorAll('[data-liquid]').forEach(b => liquidTriad(b, T));
     root.querySelectorAll('[data-gauge]').forEach(gauge);
     root.querySelectorAll('[data-breath-hold]').forEach(b => breathHold(b.closest('[data-breath]')));
   }
 
-  return { mount, sweep, leave, enter, springCheck, metaTriad, scrollTop, scrollToEl, animate, reduce, gsap: G };
+  return { mount, sweep, leave, enter, springCheck, metaTriad, liquidTriad, scrollTop, scrollToEl, animate, reduce, gsap: G };
 })();
