@@ -812,6 +812,7 @@
     FX.mount(main, T);
     main.querySelectorAll('[data-shift]').forEach(playShift);
     setupScrollFx();
+    setupHow();
   }
 
   /* ---------- Efectos ligados al scroll ----------
@@ -1176,6 +1177,96 @@
     { v: 'actuar', n: 'Actuar', h: 'Y los dos te empujan a actuar.', p: 'La acción es el reflejo de lo que sientes: contestas mal a tu familia.', q: 'Contesto mal y pongo mala cara.' },
     { v: 'actuar', n: 'El cambio', h: 'Cambia el pensamiento y la emoción se suaviza.', p: 'No cambia la situación, cambia la forma de mirarla. El enfado baja de 8 a 3.', q: '<s>No voy a poder hacer nada.</s> Hace tiempo que no estamos todos juntos. Puedo disfrutar de este rato y retomar el trabajo mañana.' }
   ];
+  /* «Así funciona» (v3.5): cuatro pasos que se recorren con botones, puntos
+   * o deslizando el dedo a los lados. Sin scroll oculto: todo a la vista. */
+  function howItWorks() {
+    const arrowL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+    return `
+      <section class="section how" id="como-funciona" data-how aria-labelledby="how-title" aria-roledescription="carrusel">
+        <div class="section__head"><h2 id="how-title">Así funciona <span class="serif">el triángulo</span></h2></div>
+        <p class="section__intro">Un ejemplo en cuatro pasos. Pulsa «Siguiente» o desliza.</p>
+        <div class="how__box">
+          <div class="how__art" aria-hidden="true">
+            <div class="how__char" data-how-char>${M.char('enfado', { intensity: 8, arms: true })}</div>
+            <div class="how__liq liq" data-liquid="story" data-focus="sentir" data-how-triad></div>
+          </div>
+          <div class="how__panel">
+            <div class="how__nav">
+              <button type="button" class="how__prev" data-how-prev aria-label="Paso anterior" disabled>${arrowL}</button>
+              <div class="how__dots">${STORY.map((s, i) => `<button type="button" data-how-dot="${i}" aria-label="Paso ${i + 1}: ${s.n}"${i === 0 ? ' aria-current="step"' : ''}></button>`).join('')}</div>
+              <button type="button" class="btn btn--primary btn--sm how__next" data-how-next><span>Siguiente</span> ${I.right}</button>
+            </div>
+            <div class="how__cards" data-how-cards aria-live="polite">
+              ${STORY.map((s, i) => `
+                <article class="how__card v-${s.v}${i === 0 ? ' is-on' : ''}" data-how-card="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}" aria-label="Paso ${i + 1} de ${STORY.length}">
+                  <span class="n">${String(i + 1).padStart(2, '0')} · ${s.n}</span>
+                  <h3>${s.h}</h3>
+                  <p>${s.p}</p>
+                  <span class="bubble-q">${s.q}</span>
+                </article>`).join('')}
+            </div>
+
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function setupHow() {
+    const box = main.querySelector('[data-how]');
+    if (!box) return;
+    const cards = [...box.querySelectorAll('[data-how-card]')];
+    const dots = [...box.querySelectorAll('[data-how-dot]')];
+    const prev = box.querySelector('[data-how-prev]');
+    const next = box.querySelector('[data-how-next]');
+    const charSlot = box.querySelector('[data-how-char]');
+    const triad = box.querySelector('[data-how-triad]');
+    let cur = 0, lastInt = 8, tween = null;
+    const KEYS = ['sentir', 'pensar', 'actuar'];
+
+    const setInt = v => {
+      const half = Math.round(v * 2) / 2;
+      if (triad._fx) { triad._fx.scale('sentir', 0.6 + v * 0.05); triad._fx.sub('sentir', `Enfado ${String(half).replace('.', ',')}/10`); }
+      if (half !== lastInt) { lastInt = half; charSlot.innerHTML = M.char('enfado', { intensity: half, arms: true }); }
+    };
+    function go(i) {
+      i = Math.max(0, Math.min(cards.length - 1, i));
+      const back = i < cur;
+      cur = i;
+      cards.forEach((c, k) => {
+        c.classList.toggle('is-on', k === i);
+        c.classList.toggle('is-back', back && k === i);
+        c.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+      });
+      dots.forEach((d, k) => { if (k === i) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+      prev.disabled = i === 0;
+      next.querySelector('span').textContent = i === cards.length - 1 ? 'Ver otra vez' : 'Siguiente';
+      if (triad._fx) triad._fx.focus(i < 3 ? KEYS[i] : '');
+      // En «El cambio» el enfado baja de 8 a 3 poco a poco.
+      if (tween) { tween.kill ? tween.kill() : null; tween = null; }
+      if (i === 3) {
+        if (FX.gsap && !reduceMotion) { const st = { v: 8 }; tween = FX.gsap.to(st, { v: 3, duration: 2.2, delay: .35, ease: 'power2.inOut', onUpdate: () => setInt(st.v) }); }
+        else setInt(3);
+      } else setInt(8);
+    }
+    next.addEventListener('click', () => go(cur === cards.length - 1 ? 0 : cur + 1));
+    prev.addEventListener('click', () => go(cur - 1));
+    dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
+    box.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') { go(cur + 1); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { go(cur - 1); e.preventDefault(); }
+    });
+    // Deslizar el dedo a los lados sobre la tarjeta.
+    const area = box.querySelector('.how__panel');
+    let sx = 0, sy = 0, on = false;
+    area.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; on = true; }, { passive: true });
+    area.addEventListener('touchend', e => {
+      if (!on) return; on = false;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) go(cur + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+    go(0);
+  }
+
   function storyScroll() {
     return `
       <section class="story-scroll" id="como-funciona" data-story aria-labelledby="story-scroll-title">
@@ -1270,7 +1361,7 @@
 
         ${marquee()}
 
-        ${storyScroll()}
+        ${howItWorks()}
 
         <section class="section reveal-words" aria-label="Cómo te trata Matiz">
           <p class="v-sentir">${words('Sin prisa.', 'lead-w')} ${words('Cada registro va a tu ritmo. Puedes dejarlo a medias y volver cuando quieras.')}</p>
@@ -1669,7 +1760,7 @@
 
         ${legalSection()}
 
-        <p class="footer-note">Matiz · versión 3.4<br>Herramienta de apoyo basada en la terapia cognitivo-conductual. No sustituye la atención de un profesional.<br>© ${LEGAL_YEAR} ${LEGAL_OWNER}. Todos los derechos reservados.</p>
+        <p class="footer-note">Matiz · versión 3.5<br>Herramienta de apoyo basada en la terapia cognitivo-conductual. No sustituye la atención de un profesional.<br>© ${LEGAL_YEAR} ${LEGAL_OWNER}. Todos los derechos reservados.</p>
       </div>`;
   }
 
