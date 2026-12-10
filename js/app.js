@@ -839,6 +839,8 @@
     const art = story && story.querySelector('[data-story-art]');
     const charSlot = story && story.querySelector('[data-story-char]');
     const triadSlot = story && story.querySelector('[data-story-triad]');
+    const barFill = story ? [...story.querySelectorAll('.story-scroll__bar b')] : [];
+    const more = story && story.querySelector('[data-story-more]');
     const revealWords = reveals.map(p => [p, [...p.querySelectorAll('.w')]]);
     let lastCh = -1, lastInt = -1, ticking = false;
 
@@ -851,6 +853,9 @@
         const prog = Math.max(0, Math.min(0.9999, -r.top / total));
         const ch = Math.floor(prog * 4);
         const local = prog * 4 - ch;
+        // Barra de progreso: cada tramo se llena mientras bajas.
+        barFill.forEach((b, i) => { b.style.transform = `scaleX(${Math.max(0, Math.min(1, prog * 4 - i)).toFixed(3)})`; });
+        if (more) more.classList.toggle('is-end', prog > 0.94);
         if (ch !== lastCh) {
           lastCh = ch;
           steps.forEach((s, i) => s.classList.toggle('is-on', i === ch));
@@ -1175,7 +1180,13 @@
     return `
       <section class="story-scroll" id="como-funciona" data-story aria-labelledby="story-scroll-title">
         <div class="story-scroll__sticky">
-          <h2 class="story-scroll__title" id="story-scroll-title">Así funciona <span class="serif">el triángulo</span></h2>
+          <div class="story-scroll__head">
+            <h2 class="story-scroll__title" id="story-scroll-title">Así funciona <span class="serif">el triángulo</span></h2>
+            <div class="story-scroll__meta" aria-hidden="true">
+              <div class="story-scroll__bar">${STORY.map(() => '<i><b></b></i>').join('')}</div>
+              <span class="story-scroll__more" data-story-more>Sigue bajando <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
+            </div>
+          </div>
           <div class="story-scroll__art lit-sentir" data-story-art>
             <div class="story-scroll__char" data-story-char aria-hidden="true">${M.char('enfado', { intensity: 8, arms: true })}</div>
             <div class="story-liq liq" data-liquid="story" data-focus="sentir" data-story-triad aria-hidden="true"></div>
@@ -1295,6 +1306,7 @@
         <footer class="bigfoot">
           <span class="bigfoot__word" aria-hidden="true">matiz</span>
           <p class="footer-note">Matiz es una herramienta de apoyo y no sustituye la atención de un profesional.<br>Si estás en peligro, llama al <a href="tel:112">112</a>. Si tienes pensamientos de suicidio, llama al <a href="tel:024">024</a>.</p>
+          <p class="footer-note footer-note--legal">© ${LEGAL_YEAR} ${LEGAL_OWNER} · <a href="#/ajustes/legal">Aviso legal y privacidad</a></p>
         </footer>
       </div>`;
   }
@@ -1655,8 +1667,60 @@
           </div>
         </div>
 
-        <p class="footer-note">Matiz · versión 3.3<br>Herramienta de apoyo basada en la terapia cognitivo-conductual. No sustituye la atención de un profesional.</p>
+        ${legalSection()}
+
+        <p class="footer-note">Matiz · versión 3.4<br>Herramienta de apoyo basada en la terapia cognitivo-conductual. No sustituye la atención de un profesional.<br>© ${LEGAL_YEAR} ${LEGAL_OWNER}. Todos los derechos reservados.</p>
       </div>`;
+  }
+
+  /* ---------- Aviso legal y privacidad ----------
+   * Va al final de «Privacidad» (sin pestaña propia). Se puede enlazar con
+   * #/ajustes/legal: la página baja sola hasta aquí. */
+  const LEGAL_OWNER = 'carlospastxr';
+  const LEGAL_YEAR = 2026;
+  function legalSection() {
+    const item = (title, body, open) => `
+      <details class="legal__item"${open ? ' open' : ''}>
+        <summary>${title}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+        <div class="legal__body">${body}</div>
+      </details>`;
+    const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+    return `
+      <section class="legal" id="legal" aria-labelledby="legal-title">
+        <h2 id="legal-title">Aviso legal y <span class="serif">privacidad</span></h2>
+        <p class="muted">Lo importante, en pocas palabras. Última actualización: diciembre de ${LEGAL_YEAR}.</p>
+        <div class="legal__list">
+          ${item('Qué es Matiz y qué no es', `
+            <p>Matiz es una herramienta gratuita de apoyo y autorregistro, inspirada en ideas de la terapia cognitivo-conductual, pensada para uso personal.</p>
+            <p><strong>No es un producto sanitario.</strong> No diagnostica, no trata ni previene ninguna enfermedad o trastorno, y no sustituye la atención de un psicólogo, médico u otro profesional de la salud. Los contenidos son divulgativos.</p>
+            <p>Si estás en tratamiento, úsala como complemento y coméntalo con tu profesional.</p>`, true)}
+          ${item('Si lo estás pasando muy mal', `
+            <p>Matiz no puede atender emergencias. Si estás en peligro, llama al <a href="tel:112">112</a>. Si tienes pensamientos de suicidio, llama al <a href="tel:024">024</a>: es gratuito, confidencial y atiende las 24 horas.</p>
+            <p>Tienes más recursos en <a href="#/ayuda">Ayuda ahora</a>.</p>`)}
+          ${item('Tus datos', `
+            <p>Matiz no tiene cuentas, servidores ni base de datos. Tus registros se guardan solo en el almacenamiento del navegador de este dispositivo. Quien ha creado Matiz no puede verlos ni los recibe.</p>
+            <p>Tú decides qué hacer con ellos: puedes descargar una copia o borrarlos cuando quieras desde esta misma página.</p>
+            <p>Matiz no usa cookies, publicidad, analítica ni rastreadores. Solo guarda en el navegador lo necesario para funcionar (tus registros y preferencias), por eso no verás ningún aviso de cookies.</p>`)}
+          ${item('Dictado por voz', `
+            <p>Si decides hablar en lugar de escribir, el navegador usa su propio servicio de reconocimiento de voz (por ejemplo, el de Google en Chrome o el de Apple en Safari), que puede procesar el audio en sus servidores según sus propias condiciones. Matiz solo recibe el texto, que se guarda en tu dispositivo.</p>
+            <p>Si prefieres que tu voz no salga del dispositivo, escribe o usa el dictado del teclado de tu móvil.</p>`)}
+          ${item('Dónde está alojada la web', `
+            <p>La web se sirve desde GitHub Pages (GitHub, Inc.). Como cualquier servidor, GitHub puede registrar datos técnicos de las visitas, como la dirección IP, por motivos de seguridad. Matiz no tiene acceso a esos datos. Más información en la ${ext('https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement', 'declaración de privacidad de GitHub')}.</p>`)}
+          ${item('Propiedad intelectual', `
+            <p>© ${LEGAL_YEAR} ${LEGAL_OWNER}. El nombre, el diseño, los textos, los personajes, las ilustraciones y el código de Matiz están protegidos por la ley de propiedad intelectual. <strong>Todos los derechos reservados.</strong></p>
+            <p>Puedes usar Matiz libremente para tu uso personal. No está permitido copiarla, modificarla, redistribuirla ni usarla con fines comerciales, total o parcialmente, sin permiso expreso.</p>
+            <p>Las librerías y tipografías de terceros conservan sus propias licencias (ver «Créditos»).</p>`)}
+          ${item('Créditos', `
+            <ul>
+              <li>${ext('https://gsap.com', 'GSAP')} y SplitText, de GreenSock: ${ext('https://gsap.com/standard-license', 'licencia estándar gratuita de GSAP')}.</li>
+              <li>${ext('https://github.com/darkroomengineering/lenis', 'Lenis')}, de darkroom.engineering: licencia MIT.</li>
+              <li>Tipografías Bricolage Grotesque y Figtree: SIL Open Font License 1.1.</li>
+              <li>Algunos efectos de movimiento están inspirados en ${ext('https://reactbits.dev', 'React Bits')} y se han reescrito para Matiz.</li>
+            </ul>`)}
+          ${item('Sin garantías', `
+            <p>Matiz se ofrece tal cual y de forma gratuita. En la medida en que lo permita la ley, no se garantiza que esté siempre disponible o libre de errores, ni se asume responsabilidad por las decisiones tomadas a partir de su uso.</p>`)}
+        </div>
+      </section>`;
   }
 
   /* ---------- Respiración guiada ---------- */
@@ -1744,6 +1808,11 @@
     FX.scrollTop();
     const h = main.querySelector('h1');
     if (h) h.focus({ preventScroll: true });
+    // #/ajustes/legal: baja hasta el aviso legal.
+    if (name === 'ajustes' && arg === 'legal') {
+      const legal = main.querySelector('#legal');
+      if (legal) setTimeout(() => FX.scrollToEl(legal), 350);
+    }
   }
 
   /* =================================================================
