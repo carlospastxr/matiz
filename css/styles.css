@@ -429,7 +429,8 @@ details.disclosure > .disclosure__body { padding: 0 20px 20px; }
 .notice svg { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--pensar-ink); }
 .notice p:last-child { margin-bottom: 0; }
 .empty { text-align: center; padding: 40px 22px; color: var(--muted); }
-.empty .crowd { position: static; height: 120px; margin-bottom: 10px; }
+.empty .crowd { position: static; height: auto; margin: 0 0 14px; padding: 0; gap: 4px; }
+.empty .crowd__m, .empty .crowd__m:nth-child(odd) { width: clamp(38px, 11vw, 64px); margin-bottom: 0; }
 
 /* ===================== 7. La tríada ===================== */
 .triad { display: block; width: 100%; height: auto; overflow: visible; }
@@ -497,7 +498,7 @@ details.disclosure > .disclosure__body { padding: 0 20px 20px; }
 /* Los personajes asoman por abajo (Finch) */
 .crowd { position: relative; margin-top: auto; display: flex; justify-content: center; align-items: flex-end; gap: clamp(0px, 1vw, 14px); height: clamp(130px, min(24vw, 24svh), 220px); padding-top: 24px; }
 .crowd__m {
-  width: clamp(62px, min(15vw, 17svh), 140px); flex: none; margin-bottom: -14px; position: relative;
+  width: clamp(44px, min(14vw, 17svh), 140px); flex: none; margin-bottom: -14px; position: relative;
   -webkit-appearance: none; appearance: none; border: 0; padding: 0; background: none; cursor: pointer;
   animation: peek 1s var(--spring) both; animation-delay: calc(var(--i) * 90ms + 500ms);
   transition: transform .4s var(--spring);
@@ -514,7 +515,7 @@ details.disclosure > .disclosure__body { padding: 0 20px 20px; }
 }
 .crowd__m:hover .crowd__name, .crowd__m:focus-visible .crowd__name, .crowd__m.is-hop .crowd__name { opacity: 1; translate: -50% 0; }
 @keyframes peek { from { transform: translateY(110%); } to { transform: none; } }
-@media (max-width: 859px) { .hero-x { padding-bottom: calc(78px + env(safe-area-inset-bottom)); } .hero-x .crowd__m { margin-bottom: 0; } .hero-x .crowd__m:nth-child(odd) { margin-bottom: 10px; } }
+@media (max-width: 859px) { .hero-x { padding-bottom: calc(78px + env(safe-area-inset-bottom)); } :is(.hero-x, .page-hero) .crowd__m { margin-bottom: 0; } :is(.hero-x, .page-hero) .crowd__m:nth-child(odd) { margin-bottom: 10px; } .page-hero { padding-bottom: 14px; } }
 @media (max-width: 380px) { .crowd__m:nth-child(n+6) { display: none; } }
 
 /* Borrador */
@@ -535,11 +536,11 @@ details.disclosure > .disclosure__body { padding: 0 20px 20px; }
 .story-scroll__sticky { position: sticky; top: 0; height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-content: center; gap: 10px; padding: calc(var(--head-gap) - 8px) 0 96px; }
 .story-scroll__title { margin: 0; font-size: clamp(1.4rem, 1rem + 2vw, 2.4rem); }
 .story-scroll__title .serif { color: var(--muted); }
-.story-scroll__art { position: relative; width: min(64vw, 31svh, 470px); margin: 0 auto; align-self: center; padding-top: 25%; }
+.story-scroll__art { position: relative; width: max(150px, min(64vw, calc((100svh - 450px) / 1.2), 470px)); margin: 0 auto; align-self: center; padding-top: 25%; }
 .story-scroll__char { position: absolute; left: 50%; top: 0; width: 27%; translate: -50% 0; z-index: 2; }
 .story-scroll__char .mz { width: 100%; height: auto; }
 .story-scroll__steps { list-style: none; margin: 0; padding: 0; position: relative; min-height: 230px; }
-@media (max-width: 899px) { .story-scroll__steps h3 { font-size: 1.45rem; } .story-scroll__steps p { font-size: .97rem; line-height: 1.45; } .bubble-q { font-size: .98rem; padding: 10px 14px; margin-top: 10px; } }
+@media (max-width: 899px) { .story-scroll__sticky { grid-template-rows: auto auto auto; } .story-scroll__steps h3 { font-size: 1.45rem; } .story-scroll__steps p { font-size: .97rem; line-height: 1.45; } .bubble-q { font-size: .98rem; padding: 10px 14px; margin-top: 10px; } }
 .story-scroll__steps li {
   position: absolute; inset: 0 0 auto 0; opacity: 0; transform: translateY(18px);
   transition: opacity .45s var(--ease), transform .55s var(--ease); pointer-events: none;
@@ -554,6 +555,7 @@ details.disclosure > .disclosure__body { padding: 0 20px 20px; }
 .story-scroll__dots { position: absolute; right: 0; top: 50%; translate: 0 -50%; display: grid; gap: 8px; }
 .story-scroll__dots span { width: 6px; height: 22px; border-radius: 4px; background: var(--line-strong); transition: background-color .3s, height .3s; }
 .story-scroll__dots span.is-on { background: var(--ink); height: 34px; }
+@media (max-width: 899px) and (max-height: 760px) { .story-scroll__steps p { display: none; } .story-scroll__steps { min-height: 180px; } }
 @media (min-width: 900px) {
   .story-scroll__sticky { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 56px; align-items: center; padding: calc(var(--head-gap) + 12px) 0 48px; }
   .story-scroll__steps h3 { font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem); }
@@ -1043,6 +1045,6 @@ body.is-flow { background: var(--bg); }
 @supports not (height: 100svh) {
   .story-scroll__sticky { height: 100vh; }
   .hero-x { min-height: 100vh; }
-  .story-scroll__art { width: min(64vw, 31vh, 470px); }
+  .story-scroll__art { width: max(150px, min(64vw, calc((100vh - 450px) / 1.2), 470px)); }
   .display { font-size: clamp(3rem, 1.4rem + 8.6vw, 8.4rem); }
 }
