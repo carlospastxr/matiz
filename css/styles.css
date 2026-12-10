@@ -1193,3 +1193,49 @@ body.is-flow { background: var(--bg); }
   .hero-x__lead, .hero-x .eyebrow, .hero-x .liq__hint { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 18px rgba(0, 0, 0, .55); }
   .hero-x__lead { opacity: 1; }
 }
+/* «Así funciona»: deja claro que hay que seguir bajando (v3.4) */
+.story-scroll__head { display: grid; gap: 10px; }
+.story-scroll__meta { display: flex; align-items: center; gap: 14px; }
+.story-scroll__bar { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; max-width: 260px; }
+.story-scroll__bar i { height: 5px; border-radius: 5px; background: var(--line-strong); overflow: hidden; }
+.story-scroll__bar b { display: block; height: 100%; border-radius: inherit; background: var(--ink); transform: scaleX(0); transform-origin: left; }
+.story-scroll__more {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap;
+  padding: 6px 12px 6px 14px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow);
+  font-size: .8rem; font-weight: 750; color: var(--ink); transition: opacity .35s, transform .35s;
+}
+.story-scroll__more svg { width: 15px; height: 15px; animation: nudge 1.4s var(--ease) infinite; }
+.story-scroll__more.is-end { opacity: 0; transform: translateY(-6px); }
+@keyframes nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .story-scroll__more svg { animation: none; } }
+.story-scroll--static .story-scroll__meta { display: none; }
+@media (min-width: 900px) {
+  .story-scroll__head { grid-column: 1 / -1; align-self: end; }
+  .story-scroll__title { grid-column: auto; }
+}
+
+/* Portada: el texto pequeño, opaco y algo más grueso para que se lea siempre */
+.hero-x__lead { opacity: 1; font-weight: 550; }
+@media (prefers-color-scheme: light) {
+  .hero-x__lead, .hero-x .eyebrow, .hero-x .liq__hint { text-shadow: 0 0 2px rgba(244, 247, 248, .9), 0 0 16px rgba(244, 247, 248, .85); }
+}
+/* Aviso legal y privacidad (al final de «Privacidad») */
+.legal { margin-top: 56px; scroll-margin-top: calc(var(--head-gap) + 8px); }
+.legal h2 { margin: 0 0 6px; }
+.legal > .muted { margin: 0 0 16px; font-size: .92rem; }
+.legal__list { display: grid; gap: 8px; }
+.legal__item { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); }
+.legal__item summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 18px; font-family: var(--font-display); font-weight: 750; font-size: 1.05rem; letter-spacing: -0.01em; border-radius: inherit;
+}
+.legal__item summary::-webkit-details-marker { display: none; }
+.legal__item summary svg { width: 20px; height: 20px; flex: none; color: var(--muted); transition: transform .3s var(--ease); }
+.legal__item[open] summary svg { transform: rotate(180deg); }
+.legal__item summary:focus-visible { outline: 3px solid var(--pensar); outline-offset: 2px; }
+.legal__body { padding: 0 18px 16px; color: var(--ink-2); font-size: .97rem; line-height: 1.55; }
+.legal__body p { margin: 0 0 10px; }
+.legal__body p:last-child { margin-bottom: 0; }
+.legal__body ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.legal__body a { color: var(--ink); }
+.footer-note--legal { margin-top: 6px; }
