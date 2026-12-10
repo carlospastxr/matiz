@@ -1239,3 +1239,58 @@ body.is-flow { background: var(--bg); }
 .legal__body ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
 .legal__body a { color: var(--ink); }
 .footer-note--legal { margin-top: 6px; }
+/* Portada en oscuro: un velo oscuro y difuso solo detrás del texto.
+ * La aurora sigue igual de viva alrededor, pero las letras siempre se leen. */
+@media (prefers-color-scheme: dark) {
+  .hero-x__inner::before {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    inset: -36px -48px -28px -48px;
+    background: radial-gradient(closest-side, rgba(12, 11, 10, .82), rgba(12, 11, 10, .55) 60%, rgba(12, 11, 10, 0));
+    filter: blur(8px);
+  }
+  .hero-x .display { color: #fff; }
+  .hero-x .display .line > span { text-shadow: 0 2px 22px rgba(0, 0, 0, .55); }
+  .hero-x .display em { text-shadow: none; filter: drop-shadow(0 2px 14px rgba(0, 0, 0, .5)); }
+  .hero-x__lead { color: #fff; }
+}
+/* «Así funciona» por pasos (v3.5) */
+.how__box { display: grid; gap: 8px; margin-top: 8px; }
+.how__art { position: relative; width: min(78vw, 320px); margin: 0 auto; padding-top: 22%; }
+.how__char { position: absolute; left: 50%; top: 0; width: 26%; translate: -50% 0; z-index: 2; }
+.how__char .mz { width: 100%; height: auto; }
+.how__liq { aspect-ratio: 360 / 340; width: 100%; margin-top: -14%; }
+.how__panel { touch-action: pan-y; }
+.how__cards { display: grid; }
+.how__card {
+  grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateX(28px);
+  transition: opacity .35s var(--ease), transform .45s var(--ease), visibility 0s .45s;
+}
+.how__card.is-back { transform: translateX(-28px); }
+.how__card.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity .45s var(--ease) .05s, transform .5s var(--ease), visibility 0s; }
+.how__card .n { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--v-ink); }
+.how__card .n::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--v); }
+.how__card h3 { font-size: clamp(1.45rem, 1.1rem + 1.6vw, 2.2rem); letter-spacing: -0.035em; margin: 6px 0 8px; }
+.how__card p { margin: 0; color: var(--ink-2); max-width: 46ch; }
+.how__nav { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.how__prev {
+  -webkit-appearance: none; appearance: none; flex: none; width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; background: var(--surface); color: var(--ink);
+  border: 1.5px solid var(--line-strong); transition: opacity .2s, border-color .2s;
+}
+.how__prev svg { width: 20px; height: 20px; }
+.how__prev:disabled { opacity: .35; cursor: default; }
+.how__dots { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.how__dots button {
+  -webkit-appearance: none; appearance: none; border: 0; padding: 0; cursor: pointer;
+  width: 9px; height: 9px; border-radius: 9px; background: var(--line-strong); transition: width .3s var(--ease), background-color .3s;
+}
+.how__dots button[aria-current="step"] { width: 26px; background: var(--ink); }
+.how__next { flex: none; }
+@media (prefers-reduced-motion: reduce) { .how__card, .how__card.is-on { transition: none; transform: none; } }
+@media (min-width: 900px) {
+  .how__box { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; column-gap: 48px; }
+  .how__art { width: min(38vw, 420px); }
+}
+@media (max-width: 899px) { .how__art { width: min(62vw, 250px, calc((100svh - 400px) * 1.05)); padding-top: 20%; } .how .section__intro { margin-bottom: 0; } }
+
+.how__nav { margin: 4px 0 18px; }
