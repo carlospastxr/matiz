@@ -1,0 +1,24 @@
+Matiz — Todos los derechos reservados / All rights reserved
+
+Copyright (c) 2026 carlospastxr
+
+ESPAÑOL
+El nombre, el diseño, los textos, los personajes, las ilustraciones y el
+código de Matiz están protegidos por la legislación de propiedad intelectual.
+Que este repositorio sea público solo permite verlo. No se concede ninguna
+licencia para copiar, modificar, redistribuir, publicar o usar con fines
+comerciales este material, total o parcialmente, sin permiso expreso y por
+escrito del autor.
+
+ENGLISH
+The name, design, texts, characters, illustrations and code of Matiz are
+protected by copyright. This repository being public only allows viewing it.
+No licence is granted to copy, modify, redistribute, publish or use this
+material commercially, in whole or in part, without the author's express
+written permission.
+
+TERCEROS / THIRD PARTIES
+Los archivos de terceros conservan sus propias licencias:
+- js/vendor/gsap.min.js y SplitText.min.js: GSAP Standard License (https://gsap.com/standard-license)
+- js/vendor/lenis.*: MIT (ver js/vendor/LICENSE-lenis.txt)
+- fonts/: SIL Open Font License 1.1 (ver fonts/LICENSE-*.txt)

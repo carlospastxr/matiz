@@ -1,4 +1,4 @@
-﻿/*
+/*
  * sw.js — "Service worker": permite que la app funcione sin internet
  * y que se pueda instalar en el móvil.
  *
@@ -6,7 +6,7 @@
  * Cuando cambies algún archivo, sube el número de VERSION para que los
  * dispositivos descarguen la versión nueva.
  */
-const VERSION = 'matiz-v3.3.0';
+const VERSION = 'matiz-v3.4.0';
 const FILES = [
   './',
   './index.html',
