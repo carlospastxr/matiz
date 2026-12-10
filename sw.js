@@ -6,11 +6,16 @@
  * Cuando cambies algún archivo, sube el número de VERSION para que los
  * dispositivos descarguen la versión nueva.
  */
-const VERSION = 'matiz-v3.0.2';
+const VERSION = 'matiz-v3.2.0';
 const FILES = [
   './',
   './index.html',
   './css/styles.css',
+  './js/vendor/lenis.css',
+  './js/vendor/gsap.min.js',
+  './js/vendor/SplitText.min.js',
+  './js/vendor/lenis.min.js',
+  './js/fx.js',
   './fonts/bricolage-grotesque.woff2',
   './fonts/figtree.woff2',
   './js/data.js',
